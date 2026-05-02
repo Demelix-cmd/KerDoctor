@@ -1,0 +1,157 @@
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import '../config/api_config.dart';
+
+class ApiService {
+  static final ApiService _instance = ApiService._internal();
+
+  factory ApiService() {
+    return _instance;
+  }
+
+  ApiService._internal();
+
+  // Inscription — utilise phone pas email
+  Future<Map<String, dynamic>> register({
+    required String phone,
+    required String password,
+    required String fullName,
+    required String role,
+    String language = 'fr',
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$apiBaseUrl/auth/register'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'phone': phone,
+          'password': password,
+          'full_name': fullName,
+          'role': role,
+          'language': language,
+        }),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Inscription échouée: ${response.body}');
+      }
+    } catch (e) {
+      throw Exception('Erreur inscription: $e');
+    }
+  }
+
+  // Connexion — utilise phone pas email
+  Future<Map<String, dynamic>> login({
+    required String phone,
+    required String password,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$apiBaseUrl/auth/login'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'phone': phone,
+          'password': password,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Connexion échouée: ${response.body}');
+      }
+    } catch (e) {
+      throw Exception('Erreur connexion: $e');
+    }
+  }
+
+  // Triage vocal — upload fichier audio
+  Future<Map<String, dynamic>> submitTriageAudio({
+    required String filePath,
+    required String language,
+    required String token,
+  }) async {
+    try {
+      var request = http.MultipartRequest(
+        'POST',
+        Uri.parse('$apiBaseUrl/triage/voice'),
+      );
+
+      request.headers['Authorization'] = 'Bearer $token';
+      request.files.add(
+        await http.MultipartFile.fromPath('audio_file', filePath),
+      );
+      request.fields['language'] = language;
+
+      var response = await request.send();
+      final responseBody = await response.stream.bytesToString();
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return jsonDecode(responseBody);
+      } else {
+        throw Exception('Triage échoué: $responseBody');
+      }
+    } catch (e) {
+      throw Exception('Erreur triage: $e');
+    }
+  }
+
+  // Profil utilisateur connecté
+  Future<Map<String, dynamic>> getUserProfile(String token) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$apiBaseUrl/auth/me'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Profil introuvable');
+      }
+    } catch (e) {
+      throw Exception('Erreur profil: $e');
+    }
+  }
+
+  // Renouveler le token
+  Future<Map<String, dynamic>> refreshToken(String refreshToken) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$apiBaseUrl/auth/refresh'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'refresh_token': refreshToken}),
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Token expiré — reconnecte-toi');
+      }
+    } catch (e) {
+      throw Exception('Erreur refresh: $e');
+    }
+  }
+
+  // Historique des triages
+  Future<Map<String, dynamic>> getTriageHistory(String token) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$apiBaseUrl/triage/history'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Historique introuvable');
+      }
+    } catch (e) {
+      throw Exception('Erreur historique: $e');
+    }
+  }
+
+  // TODO: findAvailableDoctors — disponible après build du module matching
+}
