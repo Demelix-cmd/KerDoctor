@@ -1,2 +1,2 @@
-const String apiBaseUrl = 'http://localhost:8000/api/v1';
-const bool useMockApi = false; // Mode moc
+const String apiBaseUrl = 'http://127.0.0.1:8001/api/v1';
+const bool useMockApi = false; // Mode mock

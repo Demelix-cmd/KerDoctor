@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
+import 'api_service.dart';
+import 'package:record/record.dart';
+import 'package:path_provider/path_provider.dart';
+import 'dart:io';
+import 'package:provider/provider.dart';
+import 'services/user_provider.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const KerDoctorApp());
 }
 
@@ -22,20 +29,119 @@ class K {
   static const teal       = Color(0xFF0D9488);
 }
 
+const Map<String, Map<String, String>> translations = {
+  'fr': {
+    'login_title': 'Connexion',
+    'login_subtitle': 'Entrez votre numéro et mot de passe',
+    'phone_label': 'Numéro de téléphone',
+    'phone_hint': '+221771234567',
+    'password_label': 'Mot de passe',
+    'login_button': 'Se connecter',
+    'no_account': 'Pas de compte ? ',
+    'signup_text': "S'inscrire",
+    'register_title': 'Créer un compte',
+    'register_subtitle': 'Rejoignez KerDoctor gratuitement',
+    'name_label': 'Nom complet',
+    'register_button': "S'inscrire",
+    'register_error': 'Erreur lors de l\'inscription — vérifiez vos données',
+    'login_error': 'Téléphone ou mot de passe incorrect',
+  },
+  'wo': {
+    'login_title': 'Toppal',
+    'login_subtitle': 'Tëŋal sa n° ak sa malloo',
+    'phone_label': 'N° telefoñ',
+    'phone_hint': '+221771234567',
+    'password_label': 'Kenc',
+    'login_button': 'Toppal',
+    'no_account': 'Amul akaw ? ',
+    'signup_text': 'Jokko',
+    'register_title': 'Def akaw',
+    'register_subtitle': 'Jokk KerDoctor bu ñu bëgg',
+    'name_label': 'Tur bu nekk',
+    'register_button': 'Jokko',
+    'register_error': 'Doggu ci jokkoo — jàngal sa benn bu am solo',
+    'login_error': 'Telefoñ wall kenc amul solo',
+  },
+  'pu': {
+    'login_title': 'Saɗa',
+    'login_subtitle': 'Naatin namba teleefon maa e leemse',
+    'phone_label': 'Namba teleefon',
+    'phone_hint': '+221771234567',
+    'password_label': 'Leemse',
+    'login_button': 'Saɗa',
+    'no_account': 'Hay walli kontu ? ',
+    'signup_text': 'Naat',
+    'register_title': 'Naat kontu',
+    'register_subtitle': 'Jokkude KerDoctor e kañum',
+    'name_label': 'Innde ɗe am',
+    'register_button': 'Naat',
+    'register_error': 'Heɗɗaade e naatno — jokkude ɗe maɓɓe',
+    'login_error': 'Teleefon wall leemse mawɗo',
+  },
+};
+
+String tr(String language, String key) {
+  return translations[language]?[key] ?? translations['fr']![key]!;
+}
+
 class KerDoctorApp extends StatelessWidget {
   const KerDoctorApp({super.key});
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'KerDoctor',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: K.orange),
-        useMaterial3: true,
-        fontFamily: 'Roboto',
-        scaffoldBackgroundColor: K.grayLight,
+    return ChangeNotifierProvider(
+      create: (_) => UserProvider(),
+      child: MaterialApp(
+        title: 'KerDoctor',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: K.orange),
+          useMaterial3: true,
+          fontFamily: 'Roboto',
+          scaffoldBackgroundColor: K.grayLight,
+        ),
+        home: const SplashScreen(),
       ),
-      home: const WelcomeScreen(),
+    );
+  }
+}
+
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
+    final provider = Provider.of<UserProvider>(context, listen: false);
+    await provider.initializeFromStorage();
+
+    if (!mounted) return;
+    if (provider.isLoggedIn && provider.accessToken != null) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => HomeScreen(userName: provider.userName ?? 'Utilisateur', token: provider.accessToken!, language: 'fr')),
+      );
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      backgroundColor: Colors.white,
+      body: Center(child: CircularProgressIndicator()),
     );
   }
 }
@@ -68,11 +174,11 @@ class WelcomeScreen extends StatelessWidget {
                 const SizedBox(height: 10),
                 const Text('Choose your language to get started with\nbetter healthcare.', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: K.gray, height: 1.5)),
                 const SizedBox(height: 32),
-                _langBtn(context, icon: Icons.translate_rounded, title: 'Francais', subtitle: 'French', selected: true),
+                _langBtn(context, icon: Icons.translate_rounded, title: 'Français', subtitle: 'French', code: 'fr', selected: true),
                 const SizedBox(height: 12),
-                _langBtn(context, icon: Icons.language_rounded, title: 'Wolof', subtitle: 'Wolof', selected: false),
+                _langBtn(context, icon: Icons.language_rounded, title: 'Wolof', subtitle: 'Wolof', code: 'wo', selected: false),
                 const SizedBox(height: 12),
-                _langBtn(context, icon: Icons.record_voice_over_rounded, title: 'Pulaar', subtitle: 'Fula', selected: false),
+                _langBtn(context, icon: Icons.record_voice_over_rounded, title: 'Pulaar', subtitle: 'Fula', code: 'pu', selected: false),
                 const SizedBox(height: 20),
                 const Text('Tap on a language to continue', style: TextStyle(fontSize: 13, color: K.gray)),
               ],
@@ -83,23 +189,26 @@ class WelcomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _langBtn(BuildContext context, {required IconData icon, required String title, required String subtitle, required bool selected}) {
+  Widget _langBtn(BuildContext context, {required IconData icon, required String title, required String subtitle, required String code, required bool selected}) {
     return GestureDetector(
-      onTap: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const HomeScreen())),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => LoginScreen(language: code)),
+      ),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         decoration: BoxDecoration(
           color: selected ? K.orange : K.white,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: selected ? K.orange : K.grayBorder, width: 1.5),
-          boxShadow: selected ? [BoxShadow(color: K.orange.withOpacity(0.25), blurRadius: 12)] : [],
+          boxShadow: selected ? [BoxShadow(color: K.orange.withValues(alpha: 0.25), blurRadius: 12)] : [],
         ),
         child: Row(children: [
           Icon(icon, color: selected ? K.white : K.gray, size: 26),
           const SizedBox(width: 16),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: TextStyle(color: selected ? K.white : K.navy, fontSize: 16, fontWeight: FontWeight.bold)),
-            Text(subtitle, style: TextStyle(color: selected ? K.white.withOpacity(0.8) : K.gray, fontSize: 13)),
+            Text(subtitle, style: TextStyle(color: selected ? K.white.withValues(alpha: 0.8) : K.gray, fontSize: 13)),
           ])),
           Icon(Icons.chevron_right_rounded, color: selected ? K.white : K.gray),
         ]),
@@ -109,7 +218,10 @@ class WelcomeScreen extends StatelessWidget {
 }
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  final String userName;
+  final String token;
+  final String language;
+  const HomeScreen({super.key, required this.userName, required this.token, required this.language});
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -122,9 +234,9 @@ class HomeScreen extends StatelessWidget {
             Row(children: [
               Container(width: 48, height: 48, decoration: BoxDecoration(shape: BoxShape.circle, color: K.orangeLight, border: Border.all(color: K.orange, width: 2)), child: const Icon(Icons.person_rounded, color: K.orange)),
               const SizedBox(width: 12),
-              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Welcome back,', style: TextStyle(color: K.gray, fontSize: 13)),
-                Text('Moussa Diop', style: TextStyle(color: K.navy, fontSize: 18, fontWeight: FontWeight.bold)),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Welcome back,', style: TextStyle(color: K.gray, fontSize: 13)),
+                Text(userName, style: TextStyle(color: K.navy, fontSize: 18, fontWeight: FontWeight.bold)),
               ])),
               Stack(children: [
                 const Icon(Icons.notifications_rounded, color: K.navy, size: 28),
@@ -134,7 +246,7 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 24),
             Container(
               width: double.infinity, padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(color: K.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 16)]),
+              decoration: BoxDecoration(color: K.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 16)]),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('Start your consultation', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: K.navy, height: 1.3)),
                 const SizedBox(height: 8),
@@ -148,15 +260,16 @@ class HomeScreen extends StatelessWidget {
                   SizedBox(width: 10),
                   Text('Consultation Fee', style: TextStyle(color: K.orange, fontSize: 14)),
                   Spacer(),
-                  Text('2,500 FCFA', style: TextStyle(color: K.navy, fontSize: 16, fontWeight: FontWeight.bold)),
+                  Text('3,000 FCFA', style: TextStyle(color: K.navy, fontSize: 16, fontWeight: FontWeight.bold)),
                 ])),
                 const SizedBox(height: 14),
                 SizedBox(width: double.infinity, height: 52, child: ElevatedButton.icon(
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SymptomScreen())),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SymptomScreen(token: token, language: language))),
                   icon: const Icon(Icons.medical_services_rounded),
                   label: const Text('Talk to a Doctor', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                   style: ElevatedButton.styleFrom(backgroundColor: K.orange, foregroundColor: K.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), elevation: 0),
                 )),
+
               ]),
             ),
             const SizedBox(height: 24),
@@ -197,8 +310,8 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _qCard(BuildContext ctx, IconData icon, String title, String sub, Color color, VoidCallback onTap) {
-    return GestureDetector(onTap: onTap, child: Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: K.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)]), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-      Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(10)), child: Icon(icon, color: color, size: 22)),
+    return GestureDetector(onTap: onTap, child: Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: K.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)]), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+      Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)), child: Icon(icon, color: color, size: 22)),
       const SizedBox(height: 8),
       Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: K.navy, height: 1.3)),
       Text(sub, style: const TextStyle(fontSize: 11, color: K.gray)),
@@ -207,7 +320,9 @@ class HomeScreen extends StatelessWidget {
 }
 
 class SymptomScreen extends StatefulWidget {
-  const SymptomScreen({super.key});
+  final String token;
+  final String language;
+  const SymptomScreen({super.key, required this.token, required this.language});
   @override
   State<SymptomScreen> createState() => _SymptomScreenState();
 }
@@ -215,6 +330,9 @@ class SymptomScreen extends StatefulWidget {
 class _SymptomScreenState extends State<SymptomScreen> with SingleTickerProviderStateMixin {
   bool _recording = false;
   bool _hasRecording = false;
+  bool _analyzing = false;
+  String? _audioFilePath;
+  final AudioRecorder _recorder = AudioRecorder();
   late AnimationController _ctrl;
   late Animation<double> _pulse;
 
@@ -226,7 +344,83 @@ class _SymptomScreenState extends State<SymptomScreen> with SingleTickerProvider
   }
 
   @override
-  void dispose() { _ctrl.dispose(); super.dispose(); }
+  void dispose() {
+    _ctrl.dispose();
+    _recorder.dispose();
+    super.dispose();
+  }
+
+  Future<void> _startRecording() async {
+    if (!await _recorder.hasPermission()) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Permission micro manquante')));
+      }
+      return;
+    }
+
+    final directory = await getTemporaryDirectory();
+    final filePath = '${directory.path}/kerdoctor_${DateTime.now().millisecondsSinceEpoch}.wav';
+    const config = RecordConfig(encoder: AudioEncoder.wav, numChannels: 1);
+    await _recorder.start(config, path: filePath);
+
+    setState(() {
+      _audioFilePath = filePath;
+      _recording = true;
+      _hasRecording = false;
+    });
+  }
+
+  Future<void> _stopRecording() async {
+    if (!_recording) return;
+
+    await _recorder.stop();
+    setState(() {
+      _recording = false;
+      _hasRecording = true;
+    });
+  }
+
+  Future<void> _clearRecording() async {
+    if (_recording) {
+      await _stopRecording();
+    }
+    if (_audioFilePath != null) {
+      final file = File(_audioFilePath!);
+      if (await file.exists()) {
+        await file.delete();
+      }
+    }
+    setState(() {
+      _audioFilePath = null;
+      _hasRecording = false;
+    });
+  }
+
+  Future<void> _analyzeRecording() async {
+    if (_audioFilePath == null) return;
+    setState(() { _analyzing = true; });
+
+    try {
+      final result = await ApiService().submitTriageAudio(
+        filePath: _audioFilePath!,
+        language: widget.language,
+        token: widget.token,
+      );
+      if (!mounted) return;
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => TriageScreen(triageResult: result)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erreur triage: $e')));
+    } finally {
+      if (mounted) {
+        setState(() { _analyzing = false; });
+      }
+    }
+  }
+
+  Future<void> _playRecording() async {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Playback non implémenté')));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -248,11 +442,17 @@ class _SymptomScreenState extends State<SymptomScreen> with SingleTickerProvider
           else const SizedBox(height: 48),
           const SizedBox(height: 28),
           GestureDetector(
-            onTap: () => setState(() { if (!_recording) { _recording = true; _hasRecording = false; } else { _recording = false; _hasRecording = true; } }),
+            onTap: () async {
+              if (!_recording) {
+                await _startRecording();
+              } else {
+                await _stopRecording();
+              }
+            },
             child: AnimatedBuilder(
               animation: _pulse,
               builder: (_, child) => Transform.scale(scale: _recording ? _pulse.value : 1.0, child: child),
-              child: Container(width: 120, height: 120, decoration: BoxDecoration(shape: BoxShape.circle, color: K.orange, boxShadow: [BoxShadow(color: K.orange.withOpacity(0.35), blurRadius: 30, spreadRadius: 8)]),
+              child: Container(width: 120, height: 120, decoration: BoxDecoration(shape: BoxShape.circle, color: K.orange, boxShadow: [BoxShadow(color: K.orange.withValues(alpha: 0.35), blurRadius: 30, spreadRadius: 8)]),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(_recording ? Icons.stop_rounded : Icons.mic_rounded, color: K.white, size: 48),
                   if (_recording) const Text('REC', style: TextStyle(color: K.white, fontSize: 11, fontWeight: FontWeight.bold)),
@@ -261,24 +461,33 @@ class _SymptomScreenState extends State<SymptomScreen> with SingleTickerProvider
             ),
           ),
           const SizedBox(height: 16),
-          Text(_recording ? 'Listening...' : (_hasRecording ? 'Recording ready' : ''), style: TextStyle(color: _recording ? K.orange : K.green, fontSize: 15, fontWeight: FontWeight.w600)),
+          Text(_recording ? 'Listening...' : (_hasRecording ? 'Enregistrement prêt' : ''), style: TextStyle(color: _recording ? K.orange : K.green, fontSize: 15, fontWeight: FontWeight.w600)),
+          if (_audioFilePath != null) ...[
+            const SizedBox(height: 8),
+            Text('Fichier enregistré: ${_audioFilePath!.split('/').last}', style: const TextStyle(color: K.gray, fontSize: 12)),
+          ],
           const SizedBox(height: 32),
           if (_hasRecording || _recording) Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            _ctrlBtn(Icons.stop_rounded, 'Stop', () => setState(() { _recording = false; _hasRecording = true; })),
+            _ctrlBtn(Icons.stop_rounded, 'Stop', () async {
+              await _stopRecording();
+            }),
             const SizedBox(width: 16),
-            _ctrlBtn(Icons.play_arrow_rounded, 'Playback', () {}),
+            _ctrlBtn(Icons.play_arrow_rounded, 'Playback', _playRecording),
             const SizedBox(width: 16),
-            _ctrlBtn(Icons.delete_rounded, 'Clear', () => setState(() { _recording = false; _hasRecording = false; })),
+            _ctrlBtn(Icons.delete_rounded, 'Clear', _clearRecording),
           ]),
           const SizedBox(height: 32),
           SizedBox(width: double.infinity, height: 54, child: ElevatedButton(
-            onPressed: _hasRecording ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TriageScreen())) : null,
+            onPressed: (!_hasRecording || _analyzing) ? null : _analyzeRecording,
             style: ElevatedButton.styleFrom(backgroundColor: K.orange, foregroundColor: K.white, disabledBackgroundColor: K.grayBorder, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), elevation: 0),
-            child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text('Analyze Symptoms', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-              SizedBox(width: 8), Icon(Icons.arrow_forward_rounded),
-            ]),
+            child: _analyzing
+                ? const CircularProgressIndicator(color: K.white)
+                : const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Text('Analyze Symptoms', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                    SizedBox(width: 8), Icon(Icons.arrow_forward_rounded),
+                  ]),
           )),
+
         ]),
       ),
     );
@@ -290,24 +499,55 @@ class _SymptomScreenState extends State<SymptomScreen> with SingleTickerProvider
 }
 
 class TriageScreen extends StatelessWidget {
-  const TriageScreen({super.key});
+  final Map<String, dynamic>? triageResult;
+  const TriageScreen({super.key, this.triageResult});
   @override
   Widget build(BuildContext context) {
+    if (triageResult == null) {
+      return Scaffold(
+        backgroundColor: K.grayLight,
+        appBar: AppBar(backgroundColor: K.white, elevation: 0.5, leading: IconButton(icon: const Icon(Icons.arrow_back, color: K.navy), onPressed: () => Navigator.pop(context)), title: const Text('Triage Result', style: TextStyle(color: K.navy, fontWeight: FontWeight.bold, fontSize: 17)), centerTitle: true),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final urgency = triageResult!['urgency_level'] as int;
+    final summary = triageResult!['summary'] as String;
+    final advice = triageResult!['advice'] as String;
+    final transcript = triageResult!['transcript'] as String;
+
+    Color urgencyColor;
+    String urgencyText;
+    String recommendation;
+    if (urgency == 1) {
+      urgencyColor = K.red;
+      urgencyText = 'Critical';
+      recommendation = 'Emergency Care Required';
+    } else if (urgency == 2) {
+      urgencyColor = K.yellow;
+      urgencyText = 'Moderate';
+      recommendation = 'Consult Doctor within 24-48 hours';
+    } else {
+      urgencyColor = K.green;
+      urgencyText = 'Low';
+      recommendation = 'Self-care sufficient';
+    }
+
     return Scaffold(
       backgroundColor: K.grayLight,
       appBar: AppBar(backgroundColor: K.white, elevation: 0.5, leading: IconButton(icon: const Icon(Icons.arrow_back, color: K.navy), onPressed: () => Navigator.pop(context)), title: const Text('Triage Result', style: TextStyle(color: K.navy, fontWeight: FontWeight.bold, fontSize: 17)), centerTitle: true),
       body: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(width: double.infinity, padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: K.yellowBg, borderRadius: BorderRadius.circular(18)), child: Column(children: [
-          Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: K.yellow.withOpacity(0.2), shape: BoxShape.circle), child: const Icon(Icons.warning_rounded, color: K.yellow, size: 32)),
+        Container(width: double.infinity, padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: urgencyColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(18)), child: Column(children: [
+          Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: urgencyColor.withValues(alpha: 0.2), shape: BoxShape.circle), child: Icon(Icons.warning_rounded, color: urgencyColor, size: 32)),
           const SizedBox(height: 14),
-          const Text('Urgency: Moderate', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: K.navy)),
+          Text('Urgency: $urgencyText', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: K.navy)),
           const SizedBox(height: 8),
-          const Text('Based on your reported symptoms, you\nshould consult a doctor within 24 hours.', textAlign: TextAlign.center, style: TextStyle(color: K.gray, fontSize: 14, height: 1.5)),
+          Text(advice, textAlign: TextAlign.center, style: TextStyle(color: K.gray, fontSize: 14, height: 1.5)),
         ])),
         const SizedBox(height: 14),
-        Container(width: double.infinity, height: 80, decoration: BoxDecoration(color: K.navy, borderRadius: BorderRadius.circular(14)), child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Container(width: double.infinity, height: 80, decoration: BoxDecoration(color: urgencyColor, borderRadius: BorderRadius.circular(14)), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(Icons.medical_services_rounded, color: K.white, size: 22), SizedBox(width: 10),
-          Text('Recommendation: Medical Consultation', style: TextStyle(color: K.white, fontWeight: FontWeight.w600, fontSize: 14)),
+          Text(recommendation, style: TextStyle(color: K.white, fontWeight: FontWeight.w600, fontSize: 14)),
         ])),
         const SizedBox(height: 20),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -315,19 +555,13 @@ class TriageScreen extends StatelessWidget {
           Text('Edit', style: const TextStyle(fontSize: 14, color: K.orange, fontWeight: FontWeight.w600)),
         ]),
         const SizedBox(height: 12),
-        Container(decoration: BoxDecoration(color: K.white, borderRadius: BorderRadius.circular(14), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)]), child: Column(children: [
-          _symRow(Icons.thermostat_rounded, K.orange, 'High Fever', 'Recorded temperature: 38.5 C'),
-          const Divider(height: 1, indent: 16),
-          _symRow(Icons.sick_rounded, K.yellow, 'Nausea & Vomiting', 'Started 2 days ago, intermittent'),
-          const Divider(height: 1, indent: 16),
-          _symRow(Icons.water_drop_rounded, K.teal, 'Dehydration Signs', 'Dry mouth, dizziness when standing'),
+        Container(decoration: BoxDecoration(color: K.white, borderRadius: BorderRadius.circular(14), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)]), child: Column(children: [
+          Padding(padding: const EdgeInsets.all(16), child: Text(transcript, style: TextStyle(color: K.gray))),
         ])),
         const SizedBox(height: 20),
         const Text('Next Steps', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: K.navy)),
         const SizedBox(height: 12),
-        _step(1, 'Prepare your medical ID card'),
-        const SizedBox(height: 8),
-        _step(2, 'Drink water while waiting'),
+        _step(1, summary),
         const SizedBox(height: 24),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           const Text('Consultation Fee', style: TextStyle(color: K.gray, fontSize: 14)),
@@ -343,7 +577,6 @@ class TriageScreen extends StatelessWidget {
       ])),
     );
   }
-  Widget _symRow(IconData icon, Color color, String t, String s) => Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), child: Row(children: [Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(10)), child: Icon(icon, color: color, size: 20)), const SizedBox(width: 14), Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t, style: const TextStyle(fontWeight: FontWeight.bold, color: K.navy, fontSize: 14)), Text(s, style: const TextStyle(color: K.gray, fontSize: 12))])]));
   Widget _step(int n, String t) => Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), decoration: BoxDecoration(color: K.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: K.grayBorder)), child: Row(children: [Container(width: 28, height: 28, decoration: BoxDecoration(color: K.orangeLight, shape: BoxShape.circle), child: Center(child: Text('$n', style: const TextStyle(color: K.orange, fontWeight: FontWeight.bold, fontSize: 13)))), const SizedBox(width: 14), Expanded(child: Text(t, style: const TextStyle(color: K.navy, fontSize: 14))), const Icon(Icons.chevron_right_rounded, color: K.gray)]));
 }
 
@@ -386,11 +619,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
   Widget _pay(int idx, IconData icon, Color color, String title, String sub) {
     final sel = _sel == idx;
-    return GestureDetector(onTap: () => setState(() => _sel = idx), child: Container(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16), decoration: BoxDecoration(color: K.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? K.orange : K.grayBorder, width: sel ? 2 : 1), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8)]), child: Row(children: [
+    return GestureDetector(onTap: () => setState(() => _sel = idx), child: Container(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16), decoration: BoxDecoration(color: K.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? K.orange : K.grayBorder, width: sel ? 2 : 1), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8)]), child: Row(children: [
       Container(width: 52, height: 52, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: K.white, size: 26)),
       const SizedBox(width: 16),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: K.navy)), Text(sub, style: const TextStyle(color: K.gray, fontSize: 13))])),
-      Radio(value: idx, groupValue: _sel, activeColor: K.orange, onChanged: (v) => setState(() => _sel = v!)),
+      if (sel) Icon(Icons.check_circle, color: K.orange),
     ])));
   }
 }
@@ -403,7 +636,7 @@ class FindDoctorScreen extends StatelessWidget {
       backgroundColor: K.grayLight,
       appBar: AppBar(backgroundColor: K.white, elevation: 0.5, leading: IconButton(icon: const Icon(Icons.arrow_back, color: K.navy), onPressed: () => Navigator.pop(context)), title: const Text('Finding a Doctor', style: TextStyle(color: K.navy, fontWeight: FontWeight.bold, fontSize: 17)), centerTitle: true),
       body: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Center(child: Container(width: 180, height: 180, decoration: BoxDecoration(shape: BoxShape.circle, color: K.orangeLight, border: Border.all(color: K.orange.withOpacity(0.2), width: 16)), child: Container(margin: const EdgeInsets.all(20), decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [K.orange, K.orangeDark], begin: Alignment.topLeft, end: Alignment.bottomRight)), child: const Icon(Icons.monitor_heart_rounded, color: K.white, size: 56)))),
+        Center(child: Container(width: 180, height: 180, decoration: BoxDecoration(shape: BoxShape.circle, color: K.orangeLight, border: Border.all(color: K.orange.withValues(alpha: 0.2), width: 16)), child: Container(margin: const EdgeInsets.all(20), decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [K.orange, K.orangeDark], begin: Alignment.topLeft, end: Alignment.bottomRight)), child: const Icon(Icons.monitor_heart_rounded, color: K.white, size: 56)))),
         const SizedBox(height: 20),
         const Center(child: Text('Finding the best doctor for you...', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: K.navy))),
         const SizedBox(height: 8),
@@ -423,7 +656,7 @@ class FindDoctorScreen extends StatelessWidget {
       bottomNavigationBar: BottomNavigationBar(selectedItemColor: K.orange, unselectedItemColor: K.gray, currentIndex: 1, type: BottomNavigationBarType.fixed, items: const [BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Home'), BottomNavigationBarItem(icon: Icon(Icons.search_rounded), label: 'Find Doc'), BottomNavigationBarItem(icon: Icon(Icons.calendar_today_rounded), label: 'Visits'), BottomNavigationBarItem(icon: Icon(Icons.chat_rounded), label: 'Chat'), BottomNavigationBarItem(icon: Icon(Icons.person_rounded), label: 'Profile')]),
     );
   }
-  Widget _doc(BuildContext ctx, String name, String spec, String rating, String langs) => Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: K.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)]), child: Column(children: [
+  Widget _doc(BuildContext ctx, String name, String spec, String rating, String langs) => Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: K.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)]), child: Column(children: [
     Row(children: [
       Container(width: 52, height: 52, decoration: BoxDecoration(shape: BoxShape.circle, color: K.orangeLight, border: Border.all(color: K.orange, width: 1.5)), child: const Icon(Icons.person_rounded, color: K.orange, size: 28)),
       const SizedBox(width: 14),
@@ -448,9 +681,9 @@ class VideoCallScreen extends StatelessWidget {
     return Scaffold(backgroundColor: Colors.black, body: Stack(children: [
       Container(width: double.infinity, height: double.infinity, color: const Color(0xFFE8F4F0), child: const Center(child: Icon(Icons.person_rounded, size: 180, color: Color(0xFFB0C4D8)))),
       SafeArea(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        GestureDetector(onTap: () => Navigator.pop(context), child: Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: Colors.white.withOpacity(0.9), shape: BoxShape.circle), child: const Icon(Icons.arrow_back, color: K.navy, size: 20))),
+        GestureDetector(onTap: () => Navigator.pop(context), child: Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), shape: BoxShape.circle), child: const Icon(Icons.arrow_back, color: K.navy, size: 20))),
         Column(children: [Text(doctorName, style: const TextStyle(color: K.white, fontWeight: FontWeight.bold, fontSize: 16, shadows: [Shadow(color: Colors.black45, blurRadius: 8)])), const Row(children: [Icon(Icons.circle, color: K.green, size: 10), SizedBox(width: 4), Text('05:23', style: TextStyle(color: K.white, fontSize: 13, shadows: [Shadow(color: Colors.black45, blurRadius: 8)]))])]),
-        Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: Colors.white.withOpacity(0.9), shape: BoxShape.circle), child: const Icon(Icons.chat_rounded, color: K.navy, size: 20)),
+        Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), shape: BoxShape.circle), child: const Icon(Icons.chat_rounded, color: K.navy, size: 20)),
       ]))),
       Positioned(top: 100, right: 16, child: Container(width: 100, height: 130, decoration: BoxDecoration(color: const Color(0xFF2A5F7A), borderRadius: BorderRadius.circular(12), border: Border.all(color: K.white, width: 2)), child: Stack(children: [const Center(child: Icon(Icons.person_rounded, size: 60, color: Colors.white54)), Positioned(bottom: 6, right: 6, child: Container(padding: const EdgeInsets.all(4), decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(6)), child: const Icon(Icons.camera_alt_rounded, color: K.white, size: 14)))]))),
       Positioned(bottom: 0, left: 0, right: 0, child: Container(padding: const EdgeInsets.only(top: 20, bottom: 32, left: 24, right: 24), decoration: const BoxDecoration(color: K.white, borderRadius: BorderRadius.vertical(top: Radius.circular(24))), child: Column(children: [
@@ -486,12 +719,12 @@ class _RemindersScreenState extends State<RemindersScreen> {
       appBar: AppBar(backgroundColor: K.white, elevation: 0.5, leading: IconButton(icon: const Icon(Icons.arrow_back, color: K.navy), onPressed: () => Navigator.pop(context)), title: const Text('Rappels', style: TextStyle(color: K.navy, fontWeight: FontWeight.bold, fontSize: 17)), centerTitle: true, actions: [TextButton.icon(onPressed: () {}, icon: const Icon(Icons.add, color: K.orange, size: 18), label: const Text('Ajouter', style: TextStyle(color: K.orange, fontWeight: FontWeight.w600)))]),
       body: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(width: double.infinity, padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: K.orange, borderRadius: BorderRadius.circular(18)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Progression du jour', style: TextStyle(color: Colors.white70, fontSize: 13)), Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), shape: BoxShape.circle), child: const Icon(Icons.medication_rounded, color: K.white, size: 22))]),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Progression du jour', style: TextStyle(color: Colors.white70, fontSize: 13)), Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), shape: BoxShape.circle), child: const Icon(Icons.medication_rounded, color: K.white, size: 22))]),
           const SizedBox(height: 6),
           const Text('2 sur 4', style: TextStyle(color: K.white, fontSize: 32, fontWeight: FontWeight.bold)),
           const Text('medicaments pris aujourd\'hui', style: TextStyle(color: Colors.white70, fontSize: 13)),
           const SizedBox(height: 14),
-          ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: 0.5, backgroundColor: Colors.white.withOpacity(0.25), valueColor: const AlwaysStoppedAnimation<Color>(K.white), minHeight: 10)),
+          ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: 0.5, backgroundColor: Colors.white.withValues(alpha: 0.25), valueColor: const AlwaysStoppedAnimation<Color>(K.white), minHeight: 10)),
         ])),
         const SizedBox(height: 24),
         const Row(children: [Icon(Icons.calendar_today_rounded, color: K.orange, size: 18), SizedBox(width: 8), Text('Aujourd\'hui', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: K.navy))]),
@@ -514,11 +747,261 @@ class _RemindersScreenState extends State<RemindersScreen> {
       bottomNavigationBar: BottomNavigationBar(selectedItemColor: K.orange, unselectedItemColor: K.gray, currentIndex: 1, type: BottomNavigationBarType.fixed, items: const [BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: ''), BottomNavigationBarItem(icon: Icon(Icons.notifications_rounded), label: ''), BottomNavigationBarItem(icon: Icon(Icons.person_rounded), label: ''), BottomNavigationBarItem(icon: Icon(Icons.help_outline_rounded), label: '')]),
     );
   }
-  Widget _med(int idx, IconData icon, Color color, String name, String dose, String time) => GestureDetector(onTap: () => setState(() => _chk[idx] = !_chk[idx]), child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), decoration: BoxDecoration(color: K.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: !_chk[idx] ? K.orange.withOpacity(0.3) : K.grayBorder, width: !_chk[idx] ? 2 : 1), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8)]), child: Row(children: [
-    Container(width: 48, height: 48, decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 24)),
+  Widget _med(int idx, IconData icon, Color color, String name, String dose, String time) => GestureDetector(onTap: () => setState(() => _chk[idx] = !_chk[idx]), child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), decoration: BoxDecoration(color: K.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: !_chk[idx] ? K.orange.withValues(alpha: 0.3) : K.grayBorder, width: !_chk[idx] ? 2 : 1), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8)]), child: Row(children: [
+    Container(width: 48, height: 48, decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 24)),
     const SizedBox(width: 14),
     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Row(children: [Text(name, style: const TextStyle(fontWeight: FontWeight.bold, color: K.navy, fontSize: 15)), const SizedBox(width: 8), Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: K.grayLight, borderRadius: BorderRadius.circular(6)), child: Text(time, style: const TextStyle(color: K.gray, fontSize: 11, fontWeight: FontWeight.w600)))]), const SizedBox(height: 3), Text(dose, style: const TextStyle(color: K.gray, fontSize: 12))])),
     Checkbox(value: _chk[idx], onChanged: (v) => setState(() => _chk[idx] = v!), activeColor: K.orange, shape: const CircleBorder()),
   ])));
-  Widget _medSimple(IconData icon, Color color, String name, String time) => Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), decoration: BoxDecoration(color: K.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: K.grayBorder)), child: Row(children: [Container(width: 48, height: 48, decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 24)), const SizedBox(width: 14), Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, color: K.navy, fontSize: 15))), Text(time, style: const TextStyle(color: K.gray, fontSize: 13))]));
+  Widget _medSimple(IconData icon, Color color, String name, String time) => Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), decoration: BoxDecoration(color: K.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: K.grayBorder)), child: Row(children: [Container(width: 48, height: 48, decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 24)), const SizedBox(width: 14), Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, color: K.navy, fontSize: 15))), Text(time, style: const TextStyle(color: K.gray, fontSize: 13))]));
+}
+
+class LoginScreen extends StatefulWidget {
+  final String language;
+  const LoginScreen({super.key, required this.language});
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _phoneCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
+  bool _loading = false;
+  String? _error;
+
+  Future<void> _login() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final result = await ApiService().login(
+        phone: _phoneCtrl.text.trim(),
+        password: _passCtrl.text.trim(),
+      );
+      // Sauvegarde le token
+      final token = result['access_token'];
+      final name = result['full_name'];
+      final languageCode = widget.language;
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => HomeScreen(userName: name, token: token, language: languageCode)),
+      );
+    } catch (e) {
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      setState(() { _error = msg.isNotEmpty ? msg : tr(widget.language, 'login_error'); });
+    } finally {
+      setState(() { _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: K.white,
+      appBar: AppBar(
+        backgroundColor: K.white, elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: K.navy),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 20),
+            Text(tr(widget.language, 'login_title'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: K.navy)),
+            const SizedBox(height: 6),
+            Text(tr(widget.language, 'login_subtitle'), style: const TextStyle(color: K.gray, fontSize: 14)),
+            const SizedBox(height: 32),
+            // Champ téléphone
+            TextField(
+              controller: _phoneCtrl,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(
+                labelText: tr(widget.language, 'phone_label'),
+                hintText: tr(widget.language, 'phone_hint'),
+                prefixIcon: const Icon(Icons.phone_rounded, color: K.orange),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: K.orange, width: 2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            // Champ mot de passe
+            TextField(
+              controller: _passCtrl,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: tr(widget.language, 'password_label'),
+                prefixIcon: const Icon(Icons.lock_rounded, color: K.orange),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: K.orange, width: 2),
+                ),
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(_error!, style: const TextStyle(color: K.red, fontSize: 13)),
+            ],
+            const SizedBox(height: 24),
+            // Bouton connexion
+            SizedBox(
+              width: double.infinity, height: 52,
+              child: ElevatedButton(
+                onPressed: _loading ? null : _login,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: K.orange, foregroundColor: K.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  elevation: 0,
+                ),
+                child: _loading
+                    ? const CircularProgressIndicator(color: K.white)
+                    : Text(tr(widget.language, 'login_button'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              ),
+            ),
+            const SizedBox(height: 16),
+            // Lien vers register
+            Center(
+              child: GestureDetector(
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RegisterScreen(language: widget.language))),
+                child: RichText(
+                  text: TextSpan(
+                    text: tr(widget.language, 'no_account'),
+                    style: const TextStyle(color: K.gray, fontSize: 14),
+                    children: [TextSpan(text: tr(widget.language, 'signup_text'), style: const TextStyle(color: K.orange, fontWeight: FontWeight.bold))],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+class RegisterScreen extends StatefulWidget {
+  final String language;
+  const RegisterScreen({super.key, required this.language});
+  @override
+  State<RegisterScreen> createState() => _RegisterScreenState();
+}
+
+class _RegisterScreenState extends State<RegisterScreen> {
+  final _nameCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
+  bool _loading = false;
+  String? _error;
+
+  Future<void> _register() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final languageCode = widget.language;
+      final result = await ApiService().register(
+        phone: _phoneCtrl.text.trim(),
+        password: _passCtrl.text.trim(),
+        fullName: _nameCtrl.text.trim(),
+        role: 'patient',
+        language: languageCode,
+      );
+      final token = result['access_token'];
+      final name = result['full_name'];
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => HomeScreen(userName: name, token: token, language: languageCode)),
+      );
+    } catch (e) {
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      setState(() { _error = msg.isNotEmpty ? msg : tr(widget.language, 'register_error'); });
+    } finally {
+      setState(() { _loading = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: K.white,
+      appBar: AppBar(
+        backgroundColor: K.white, elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: K.navy),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 20),
+            Text(tr(widget.language, 'register_title'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: K.navy)),
+            const SizedBox(height: 6),
+            Text(tr(widget.language, 'register_subtitle'), style: const TextStyle(color: K.gray, fontSize: 14)),
+            const SizedBox(height: 32),
+            TextField(
+              controller: _nameCtrl,
+              decoration: InputDecoration(
+                labelText: tr(widget.language, 'name_label'),
+                prefixIcon: const Icon(Icons.person_rounded, color: K.orange),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: K.orange, width: 2)),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _phoneCtrl,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(
+                labelText: tr(widget.language, 'phone_label'),
+                hintText: tr(widget.language, 'phone_hint'),
+                prefixIcon: const Icon(Icons.phone_rounded, color: K.orange),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: K.orange, width: 2)),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _passCtrl,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: tr(widget.language, 'password_label'),
+                prefixIcon: const Icon(Icons.lock_rounded, color: K.orange),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: K.orange, width: 2)),
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(_error!, style: const TextStyle(color: K.red, fontSize: 13)),
+            ],
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity, height: 52,
+              child: ElevatedButton(
+                onPressed: _loading ? null : _register,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: K.orange, foregroundColor: K.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  elevation: 0,
+                ),
+                child: _loading
+                    ? const CircularProgressIndicator(color: K.white)
+                    : Text(tr(widget.language, 'register_button'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              ),
+            ),
+            const SizedBox(height: 30),
+          ],
+        ),
+      ),
+    );
+  }
 }

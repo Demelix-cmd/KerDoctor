@@ -1,6 +1,6 @@
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import '../config/api_config.dart';
+import 'api_config.dart';
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -20,11 +20,14 @@ class ApiService {
     String language = 'fr',
   }) async {
     try {
+      // Nettoie le numéro de téléphone : enlève les espaces
+      final cleanPhone = phone.replaceAll(' ', '').replaceAll('-', '');
+      
       final response = await http.post(
         Uri.parse('$apiBaseUrl/auth/register'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
-          'phone': phone,
+          'phone': cleanPhone,
           'password': password,
           'full_name': fullName,
           'role': role,
@@ -48,11 +51,14 @@ class ApiService {
     required String password,
   }) async {
     try {
+      // Nettoie le numéro de téléphone : enlève les espaces et tirets
+      final cleanPhone = phone.replaceAll(' ', '').replaceAll('-', '');
+      
       final response = await http.post(
         Uri.parse('$apiBaseUrl/auth/login'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
-          'phone': phone,
+          'phone': cleanPhone,
           'password': password,
         }),
       );
@@ -64,6 +70,25 @@ class ApiService {
       }
     } catch (e) {
       throw Exception('Erreur connexion: $e');
+    }
+  }
+
+  // Rafraîchir les tokens
+  Future<Map<String, dynamic>> refreshToken(String refreshToken) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$apiBaseUrl/auth/refresh'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'refresh_token': refreshToken}),
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Refresh échoué: ${response.body}');
+      }
+    } catch (e) {
+      throw Exception('Erreur refresh: $e');
     }
   }
 
@@ -113,25 +138,6 @@ class ApiService {
       }
     } catch (e) {
       throw Exception('Erreur profil: $e');
-    }
-  }
-
-  // Renouveler le token
-  Future<Map<String, dynamic>> refreshToken(String refreshToken) async {
-    try {
-      final response = await http.post(
-        Uri.parse('$apiBaseUrl/auth/refresh'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'refresh_token': refreshToken}),
-      );
-
-      if (response.statusCode == 200) {
-        return jsonDecode(response.body);
-      } else {
-        throw Exception('Token expiré — reconnecte-toi');
-      }
-    } catch (e) {
-      throw Exception('Erreur refresh: $e');
     }
   }
 
