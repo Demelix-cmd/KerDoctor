@@ -9,10 +9,11 @@ settings = get_settings()
 # pool_size=10 : jusqu'à 10 connexions simultanées à la DB
 # max_overflow=20 : jusqu'à 20 connexions supplémentaires en cas de pic
 engine = create_async_engine(
-    settings.database_url,
+    settings.sqlalchemy_database_url,
     echo=settings.app_env == "development",  # affiche les requêtes SQL en dev
     pool_size=10,
     max_overflow=20,
+    connect_args={"timeout": 10},
 )
 
 # Fabrique de sessions — une session = une transaction avec la base de données

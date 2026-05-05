@@ -21,10 +21,17 @@ class _SplashScreenState extends State<SplashScreen> {
     final provider = Provider.of<UserProvider>(context, listen: false);
     await provider.initializeFromStorage();
 
+    if (!mounted) return;
     if (provider.isLoggedIn && provider.accessToken != null) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => HomeScreen(userName: provider.userName ?? 'Utilisateur', token: provider.accessToken!)),
+        MaterialPageRoute(
+          builder: (_) => HomeScreen(
+            userName: provider.userName ?? 'Utilisateur',
+            token: provider.accessToken!,
+            language: 'fr',
+          ),
+        ),
       );
     } else {
       Navigator.pushReplacement(

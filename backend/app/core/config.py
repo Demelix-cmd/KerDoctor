@@ -20,6 +20,20 @@ class Settings(BaseSettings):
             ".env"
         )
 
+    @property
+    def sqlalchemy_database_url(self) -> str:
+        """
+        Railway/Postgres often exposes DATABASE_URL as postgresql://...
+        SQLAlchemy async engines need the asyncpg driver explicitly.
+        """
+        if self.database_url.startswith("postgresql://"):
+            return self.database_url.replace(
+                "postgresql://",
+                "postgresql+asyncpg://",
+                1,
+            )
+        return self.database_url
+
 
 @lru_cache
 def get_settings() -> Settings:
