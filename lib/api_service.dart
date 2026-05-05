@@ -1,5 +1,7 @@
-import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
 import 'api_config.dart';
 
 class ApiService {
@@ -94,7 +96,8 @@ class ApiService {
 
   // Triage vocal — upload fichier audio
   Future<Map<String, dynamic>> submitTriageAudio({
-    required String filePath,
+    String? filePath,
+    Uint8List? audioBytes,
     required String language,
     required String token,
   }) async {
@@ -105,9 +108,23 @@ class ApiService {
       );
 
       request.headers['Authorization'] = 'Bearer $token';
-      request.files.add(
-        await http.MultipartFile.fromPath('audio_file', filePath),
-      );
+
+      if (audioBytes != null) {
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'audio_file',
+            audioBytes,
+            filename: 'audio.wav',
+          ),
+        );
+      } else if (filePath != null) {
+        request.files.add(
+          await http.MultipartFile.fromPath('audio_file', filePath),
+        );
+      } else {
+        throw Exception('Aucun fichier audio disponible pour l’envoi.');
+      }
+
       request.fields['language'] = language;
 
       var response = await request.send();

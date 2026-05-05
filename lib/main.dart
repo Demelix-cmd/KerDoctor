@@ -1,10 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'api_service.dart';
 import 'package:record/record.dart';
 import 'package:path_provider/path_provider.dart';
-import 'dart:io';
 import 'package:provider/provider.dart';
 import 'services/user_provider.dart';
+import 'src/audio_blob_loader.dart';
+import 'src/file_io.dart' if (dart.library.html) 'src/file_stub.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -735,14 +737,15 @@ class _SymptomScreenState extends State<SymptomScreen>
       return;
     }
 
-    final directory = await getTemporaryDirectory();
-    final filePath =
-        '${directory.path}/kerdoctor_${DateTime.now().millisecondsSinceEpoch}.wav';
     const config = RecordConfig(encoder: AudioEncoder.wav, numChannels: 1);
-    await _recorder.start(config, path: filePath);
+    final recordingPath = kIsWeb
+        ? 'kerdoctor_${DateTime.now().millisecondsSinceEpoch}.wav'
+        : '${(await getTemporaryDirectory()).path}/kerdoctor_${DateTime.now().millisecondsSinceEpoch}.wav';
+
+    await _recorder.start(config, path: recordingPath);
 
     setState(() {
-      _audioFilePath = filePath;
+      _audioFilePath = kIsWeb ? null : recordingPath;
       _recording = true;
       _hasRecording = false;
     });
@@ -751,7 +754,11 @@ class _SymptomScreenState extends State<SymptomScreen>
   Future<void> _stopRecording() async {
     if (!_recording) return;
 
-    await _recorder.stop();
+    final outputPath = await _recorder.stop();
+    if (kIsWeb) {
+      _audioFilePath = outputPath;
+    }
+
     setState(() {
       _recording = false;
       _hasRecording = true;
@@ -762,12 +769,18 @@ class _SymptomScreenState extends State<SymptomScreen>
     if (_recording) {
       await _stopRecording();
     }
+
     if (_audioFilePath != null) {
-      final file = File(_audioFilePath!);
-      if (await file.exists()) {
-        await file.delete();
+      if (kIsWeb) {
+        revokeBlobUrl(_audioFilePath!);
+      } else {
+        final file = File(_audioFilePath!);
+        if (await file.exists()) {
+          await file.delete();
+        }
       }
     }
+
     setState(() {
       _audioFilePath = null;
       _hasRecording = false;
@@ -781,8 +794,14 @@ class _SymptomScreenState extends State<SymptomScreen>
     });
 
     try {
+      Uint8List? audioBytes;
+      if (kIsWeb && _audioFilePath != null) {
+        audioBytes = await loadBlobUrlBytes(_audioFilePath!);
+      }
+
       final result = await ApiService().submitTriageAudio(
-        filePath: _audioFilePath!,
+        filePath: kIsWeb ? null : _audioFilePath,
+        audioBytes: audioBytes,
         language: widget.language,
         token: widget.token,
       );
@@ -856,6 +875,22 @@ class _SymptomScreenState extends State<SymptomScreen>
     ).showSnackBar(const SnackBar(content: Text('Playback non implémenté')));
   }
 
+  String get _recordingStatusText {
+    if (_recording) return 'Recording...';
+    if (_hasRecording) return 'Enregistrement terminé';
+    return 'Prêt à enregistrer';
+  }
+
+  String get _recordingStatusSubtitle {
+    if (_recording) {
+      return 'Parlez maintenant, puis touchez à nouveau pour arrêter.';
+    }
+    if (_hasRecording) {
+      return 'Votre message est prêt à l’analyse.';
+    }
+    return 'Appuyez sur le micro et décrivez vos symptômes en Wolof, Pulaar, Français ou Anglais.';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -910,7 +945,7 @@ class _SymptomScreenState extends State<SymptomScreen>
                     36.0,
                     48.0,
                     32.0,
-                    40.0,
+            -        40.0,
                     28.0,
                     16.0,
                   ];
@@ -964,33 +999,54 @@ class _SymptomScreenState extends State<SymptomScreen>
                         color: K.white,
                         size: 48,
                       ),
-                      if (_recording)
-                        const Text(
-                          'REC',
-                          style: TextStyle(
-                            color: K.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _recording ? 'Stop' : 'Tap to speak',
+                        style: const TextStyle(
+                          color: K.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
                         ),
+                      ),
                     ],
                   ),
                 ),
               ),
             ),
             const SizedBox(height: 16),
-            Text(
-              _recording
-                  ? 'Listening...'
-                  : (_hasRecording ? 'Enregistrement prêt' : ''),
-              style: TextStyle(
-                color: _recording ? K.orange : K.green,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              decoration: BoxDecoration(
+                color: _recording
+                    ? K.orangeLight
+                    : (_hasRecording ? K.greenBg : K.white),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: _recording ? K.orange : (_hasRecording ? K.green : K.grayBorder),
+                ),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    _recordingStatusText,
+                    style: TextStyle(
+                      color: _recording ? K.orange : (_hasRecording ? K.green : K.gray),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _recordingStatusSubtitle,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 14, color: K.gray, height: 1.4),
+                  ),
+                ],
               ),
             ),
-            if (_audioFilePath != null) ...[
-              const SizedBox(height: 8),
+            if (!kIsWeb && _audioFilePath != null) ...[
+              const SizedBox(height: 12),
               Text(
                 'Fichier enregistré: ${_audioFilePath!.split('/').last}',
                 style: const TextStyle(color: K.gray, fontSize: 12),
