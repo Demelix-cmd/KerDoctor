@@ -47,6 +47,43 @@ const Map<String, Map<String, String>> translations = {
     'register_button': "S'inscrire",
     'register_error': 'Erreur lors de l\'inscription — vérifiez vos données',
     'login_error': 'Téléphone ou mot de passe incorrect',
+    'home_welcome_back': 'Bon retour,',
+    'home_start_consultation': 'Commencez votre consultation',
+    'home_fee_description': 'Obtenez des conseils médicaux professionnels instantanément. Frais forfaitaire de ',
+    'home_no_hidden_costs': '. Aucun coût caché.',
+    'home_consultation_fee_label': 'Frais de consultation',
+    'home_consultation_fee_amount': '3 000 FCFA',
+    'home_consult_button': 'Parlez à un médecin',
+    'home_quick_actions': 'Actions rapides',
+    'quick_prescriptions': 'Ordonnances',
+    'quick_medication_reminders': 'Médicaments\nRappels',
+    'quick_history': 'Historique',
+    'quick_support': 'Support',
+    'quick_none': 'Aucune pour le moment',
+    'quick_after_consultation': 'Après consultation',
+    'quick_no_triage': 'Aucun triage',
+    'quick_available': 'Disponible',
+    'health_tip_title': 'Conseil santé du jour',
+    'health_tip_text': 'Restez hydraté sous la chaleur. Buvez au moins 2 litres d’eau par jour pour maintenir votre niveau d’énergie.',
+    'symptom_check_title': 'Décrivez ce que vous ressentez',
+    'symptom_check_description': 'Appuyez sur le micro et parlez clairement dans votre langue préférée (Wolof, Français ou Anglais).',
+    'symptom_record_ready': 'Prêt à enregistrer',
+    'symptom_record_done': 'Enregistrement terminé',
+    'symptom_recording': 'Parlez maintenant, puis touchez à nouveau pour arrêter.',
+    'symptom_recording_ready': 'Votre message est prêt à l’analyse.',
+    'symptom_recording_prompt': 'Appuyez sur le micro et décrivez vos symptômes en Wolof, Pulaar, Français ou Anglais.',
+    'symptom_analyze': 'Analyser les symptômes',
+    'symptom_no_micro_permission': 'Permission micro manquante',
+    'symptom_playback_not_implemented': 'Lecture non implémentée',
+    'symptom_record_button_stop': 'Arrêter',
+    'symptom_record_button_tap_to_speak': 'Appuyez pour parler',
+    'symptom_playback': 'Lecture',
+    'symptom_clear': 'Effacer',
+    'nav_home': 'Accueil',
+    'nav_consults': 'Consultations',
+    'nav_profile': 'Profil',
+    'welcome_language_select': 'Choisissez votre langue pour démarrer.',
+    'welcome_tap_language': 'Touchez une langue pour continuer',
   },
   'wo': {
     'login_title': 'Toppal',
@@ -154,8 +191,36 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 }
 
-class WelcomeScreen extends StatelessWidget {
+class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
+  @override
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends State<WelcomeScreen> {
+  String _selectedLanguage = 'fr';
+
+  final List<Map<String, dynamic>> _languages = [
+    {
+      'icon': Icons.translate_rounded,
+      'title': 'Français',
+      'subtitle': 'French',
+      'code': 'fr',
+    },
+    {
+      'icon': Icons.language_rounded,
+      'title': 'Wolof',
+      'subtitle': 'Wolof',
+      'code': 'wo',
+    },
+    {
+      'icon': Icons.record_voice_over_rounded,
+      'title': 'Pulaar',
+      'subtitle': 'Fula',
+      'code': 'pu',
+    },
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -217,36 +282,24 @@ class WelcomeScreen extends StatelessWidget {
                   style: TextStyle(fontSize: 15, color: K.gray, height: 1.5),
                 ),
                 const SizedBox(height: 32),
-                _langBtn(
-                  context,
-                  icon: Icons.translate_rounded,
-                  title: 'Français',
-                  subtitle: 'French',
-                  code: 'fr',
-                  selected: true,
-                ),
-                const SizedBox(height: 12),
-                _langBtn(
-                  context,
-                  icon: Icons.language_rounded,
-                  title: 'Wolof',
-                  subtitle: 'Wolof',
-                  code: 'wo',
-                  selected: false,
-                ),
-                const SizedBox(height: 12),
-                _langBtn(
-                  context,
-                  icon: Icons.record_voice_over_rounded,
-                  title: 'Pulaar',
-                  subtitle: 'Fula',
-                  code: 'pu',
-                  selected: false,
-                ),
-                const SizedBox(height: 20),
-                const Text(
-                  'Tap on a language to continue',
-                  style: TextStyle(fontSize: 13, color: K.gray),
+                ..._languages.map((lang) {
+                  final code = lang['code'] as String;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _langBtn(
+                      context,
+                      icon: lang['icon'] as IconData,
+                      title: lang['title'] as String,
+                      subtitle: lang['subtitle'] as String,
+                      code: code,
+                      selected: code == _selectedLanguage,
+                    ),
+                  );
+                }),
+                const SizedBox(height: 8),
+                Text(
+                  tr(_selectedLanguage, 'welcome_tap_language'),
+                  style: const TextStyle(fontSize: 13, color: K.gray),
                 ),
               ],
             ),
@@ -265,10 +318,15 @@ class WelcomeScreen extends StatelessWidget {
     required bool selected,
   }) {
     return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => LoginScreen(language: code)),
-      ),
+      onTap: () {
+        setState(() {
+          _selectedLanguage = code;
+        });
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => LoginScreen(language: code)),
+        );
+      },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         decoration: BoxDecoration(
@@ -417,9 +475,9 @@ class HomeScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Start your consultation',
-                      style: TextStyle(
+                    Text(
+                      tr(language, 'home_start_consultation'),
+                      style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                         color: K.navy,
@@ -428,19 +486,18 @@ class HomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     RichText(
-                      text: const TextSpan(
-                        text:
-                            'Get professional medical advice instantly. Flat fee of ',
-                        style: TextStyle(color: K.gray, fontSize: 14),
+                      text: TextSpan(
+                        text: tr(language, 'home_fee_description'),
+                        style: const TextStyle(color: K.gray, fontSize: 14),
                         children: [
                           TextSpan(
-                            text: '2500 FCFA',
-                            style: TextStyle(
+                            text: tr(language, 'home_consultation_fee_amount'),
+                            style: const TextStyle(
                               color: K.orange,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          TextSpan(text: '. No hidden costs.'),
+                          TextSpan(text: tr(language, 'home_no_hidden_costs')),
                         ],
                       ),
                     ),
@@ -454,18 +511,18 @@ class HomeScreen extends StatelessWidget {
                         color: K.orangeLight,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(Icons.wallet_rounded, color: K.orange, size: 20),
-                          SizedBox(width: 10),
+                          const Icon(Icons.wallet_rounded, color: K.orange, size: 20),
+                          const SizedBox(width: 10),
                           Text(
-                            'Consultation Fee',
-                            style: TextStyle(color: K.orange, fontSize: 14),
+                            tr(language, 'home_consultation_fee_label'),
+                            style: const TextStyle(color: K.orange, fontSize: 14),
                           ),
-                          Spacer(),
+                          const Spacer(),
                           Text(
-                            '3,000 FCFA',
-                            style: TextStyle(
+                            tr(language, 'home_consultation_fee_amount'),
+                            style: const TextStyle(
                               color: K.navy,
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -487,9 +544,9 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                         icon: const Icon(Icons.medical_services_rounded),
-                        label: const Text(
-                          'Talk to a Doctor',
-                          style: TextStyle(
+                        label: Text(
+                          tr(language, 'home_consult_button'),
+                          style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.bold,
                           ),
@@ -508,67 +565,86 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              const Text(
-                'Quick Actions',
-                style: TextStyle(
+              Text(
+                tr(language, 'home_quick_actions'),
+                style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: K.navy,
                 ),
               ),
               const SizedBox(height: 14),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 1.5,
-                children: [
-                  _qCard(
-                    context,
-                    Icons.receipt_long_rounded,
-                    'Prescriptions',
-                    'Aucune pour le moment',
-                    K.orange,
-                    () => Navigator.push(
+              Builder(builder: (context) {
+                final actions = [
+                  {
+                    'icon': Icons.receipt_long_rounded,
+                    'title': tr(language, 'quick_prescriptions'),
+                    'subtitle': tr(language, 'quick_none'),
+                    'color': K.orange,
+                    'onTap': () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const RemindersScreen(),
+                          ),
+                        ),
+                  },
+                  {
+                    'icon': Icons.alarm_rounded,
+                    'title': tr(language, 'quick_medication_reminders'),
+                    'subtitle': tr(language, 'quick_after_consultation'),
+                    'color': K.yellow,
+                    'onTap': () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const RemindersScreen(),
+                          ),
+                        ),
+                  },
+                  {
+                    'icon': Icons.history_rounded,
+                    'title': tr(language, 'quick_history'),
+                    'subtitle': tr(language, 'quick_no_triage'),
+                    'color': K.teal,
+                    'onTap': () => ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(tr(language, 'quick_no_triage'))),
+                        ),
+                  },
+                  {
+                    'icon': Icons.support_agent_rounded,
+                    'title': tr(language, 'quick_support'),
+                    'subtitle': tr(language, 'quick_available'),
+                    'color': K.gray,
+                    'onTap': () => ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(tr(language, 'quick_available'))),
+                        ),
+                  },
+                ];
+
+                final crossAxisCount = MediaQuery.of(context).size.width > 560 ? 2 : 2;
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: crossAxisCount,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 1.22,
+                  ),
+                  itemCount: actions.length,
+                  itemBuilder: (context, index) {
+                    final action = actions[index];
+                    return _qCard(
                       context,
-                      MaterialPageRoute(
-                        builder: (_) => const RemindersScreen(),
-                      ),
-                    ),
-                  ),
-                  _qCard(
-                    context,
-                    Icons.alarm_rounded,
-                    'Medication\nReminders',
-                    'Après consultation',
-                    K.yellow,
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const RemindersScreen(),
-                      ),
-                    ),
-                  ),
-                  _qCard(
-                    context,
-                    Icons.history_rounded,
-                    'History',
-                    'Aucun triage',
-                    K.teal,
-                    () {},
-                  ),
-                  _qCard(
-                    context,
-                    Icons.support_agent_rounded,
-                    'Support',
-                    'Disponible',
-                    K.gray,
-                    () {},
-                  ),
-                ],
-              ),
+                      action['icon'] as IconData,
+                      action['title'] as String,
+                      action['subtitle'] as String,
+                      action['color'] as Color,
+                      action['onTap'] as VoidCallback,
+                    );
+                  },
+                );
+              }),
               const SizedBox(height: 20),
               Container(
                 width: double.infinity,
@@ -577,27 +653,27 @@ class HomeScreen extends StatelessWidget {
                   color: K.orange,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Row(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.lightbulb_rounded, color: K.white, size: 24),
-                    SizedBox(width: 12),
+                    const Icon(Icons.lightbulb_rounded, color: K.white, size: 24),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Health Tip of the Day',
-                            style: TextStyle(
+                            tr(language, 'health_tip_title'),
+                            style: const TextStyle(
                               color: K.white,
                               fontWeight: FontWeight.bold,
                               fontSize: 15,
                             ),
                           ),
-                          SizedBox(height: 6),
+                          const SizedBox(height: 6),
                           Text(
-                            'Stay hydrated in the heat. Drink at least 2 liters of water daily to maintain energy levels.',
-                            style: TextStyle(
+                            tr(language, 'health_tip_text'),
+                            style: const TextStyle(
                               color: Colors.white70,
                               fontSize: 13,
                               height: 1.5,
@@ -619,18 +695,18 @@ class HomeScreen extends StatelessWidget {
         unselectedItemColor: K.gray,
         currentIndex: 0,
         type: BottomNavigationBarType.fixed,
-        items: const [
+        items: [
           BottomNavigationBarItem(
-            icon: Icon(Icons.home_rounded),
-            label: 'Home',
+            icon: const Icon(Icons.home_rounded),
+            label: tr(language, 'nav_home'),
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.medical_services),
-            label: 'Consults',
+            icon: const Icon(Icons.medical_services),
+            label: tr(language, 'nav_consults'),
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.person_rounded),
-            label: 'Profile',
+            icon: const Icon(Icons.person_rounded),
+            label: tr(language, 'nav_profile'),
           ),
         ],
       ),
@@ -674,6 +750,8 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
@@ -681,7 +759,13 @@ class HomeScreen extends StatelessWidget {
                 height: 1.3,
               ),
             ),
-            Text(sub, style: const TextStyle(fontSize: 11, color: K.gray)),
+            const SizedBox(height: 4),
+            Text(
+              sub,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, color: K.gray),
+            ),
           ],
         ),
       ),
@@ -703,6 +787,7 @@ class _SymptomScreenState extends State<SymptomScreen>
   bool _hasRecording = false;
   bool _analyzing = false;
   String? _audioFilePath;
+  String? _analysisError;
   final AudioRecorder _recorder = AudioRecorder();
   late AnimationController _ctrl;
   late Animation<double> _pulse;
@@ -731,7 +816,7 @@ class _SymptomScreenState extends State<SymptomScreen>
     if (!await _recorder.hasPermission()) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Permission micro manquante')),
+          SnackBar(content: Text(tr(widget.language, 'symptom_no_micro_permission'))),
         );
       }
       return;
@@ -748,6 +833,7 @@ class _SymptomScreenState extends State<SymptomScreen>
       _audioFilePath = kIsWeb ? null : recordingPath;
       _recording = true;
       _hasRecording = false;
+      _analysisError = null;
     });
   }
 
@@ -762,6 +848,7 @@ class _SymptomScreenState extends State<SymptomScreen>
     setState(() {
       _recording = false;
       _hasRecording = true;
+      _analysisError = null;
     });
   }
 
@@ -784,6 +871,7 @@ class _SymptomScreenState extends State<SymptomScreen>
     setState(() {
       _audioFilePath = null;
       _hasRecording = false;
+      _analysisError = null;
     });
   }
 
@@ -812,11 +900,14 @@ class _SymptomScreenState extends State<SymptomScreen>
       );
     } catch (e) {
       if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              TriageScreen(triageResult: _demoTriageResult(widget.language)),
+      setState(() {
+        _analysisError = e.toString().replaceFirst('Exception: ', '');
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Analyse impossible : ${_analysisError ?? 'Erreur inconnue'}',
+          ),
         ),
       );
     } finally {
@@ -828,51 +919,10 @@ class _SymptomScreenState extends State<SymptomScreen>
     }
   }
 
-  Map<String, dynamic> _demoTriageResult(String language) {
-    final localized = {
-      'fr': {
-        'transcript':
-            "J'ai de la fièvre, des maux de tête et je me sens fatigué depuis ce matin.",
-        'summary':
-            'Symptômes compatibles avec un épisode infectieux léger à modéré: fièvre, céphalées et fatigue.',
-        'advice':
-            'Buvez de l’eau, reposez-vous, surveillez la température et consultez un médecin si la fièvre persiste ou dépasse 39°C.',
-      },
-      'wo': {
-        'transcript':
-            'Damaa am tàngoor, sama bopp dafay metti te dama sonn tey suba.',
-        'summary':
-            'Mandarga yi mel ni jàngoro bu yam: tàngoor, metit bopp ak sonn.',
-        'advice':
-            'Naanal ndox, noppalu, topp sa tàngoor te jokkoo ak doktoor bu tàngoor bi yàgg walla weesu 39°C.',
-      },
-      'pu': {
-        'transcript':
-            'Miɗo jogii nguleeki, hoore am na metti, mi tampii gila subaka.',
-        'summary':
-            'Maande ɗee ena mbaawi nanndude e ñawndu newnde walla hakkunde: nguleeki, metgol hoore e tampere.',
-        'advice':
-            'Yaru ndiyam, hultino, rewindo nguleeki maa, te yah to doktoor so ɗum juuti walla ɓuri 39°C.',
-      },
-    };
-    final copy = localized[language] ?? localized['fr']!;
-
-    return {
-      'id': 'demo-triage',
-      'urgency_level': 2,
-      'transcript': copy['transcript'],
-      'summary': copy['summary'],
-      'advice': copy['advice'],
-      'language': language,
-      'is_demo': true,
-      'created_at': DateTime.now().toIso8601String(),
-    };
-  }
-
   Future<void> _playRecording() async {
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('Playback non implémenté')));
+    ).showSnackBar(SnackBar(content: Text(tr(widget.language, 'symptom_playback_not_implemented'))));
   }
 
   String get _recordingStatusText {
@@ -912,24 +962,24 @@ class _SymptomScreenState extends State<SymptomScreen>
         ),
         centerTitle: true,
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 28),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const Text(
-              'Describe how you feel',
-              style: TextStyle(
+            Text(
+              tr(widget.language, 'symptom_check_title'),
+              style: const TextStyle(
                 fontSize: 26,
                 fontWeight: FontWeight.bold,
                 color: K.navy,
               ),
             ),
             const SizedBox(height: 10),
-            const Text(
-              'Tap the microphone and speak clearly in\nyour preferred language (Wolof, French, or English).',
+            Text(
+              tr(widget.language, 'symptom_check_description'),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: K.gray, height: 1.6),
+              style: const TextStyle(fontSize: 14, color: K.gray, height: 1.6),
             ),
             const SizedBox(height: 40),
             if (_recording)
@@ -945,7 +995,7 @@ class _SymptomScreenState extends State<SymptomScreen>
                     36.0,
                     48.0,
                     32.0,
-            -        40.0,
+                    40.0,
                     28.0,
                     16.0,
                   ];
@@ -991,24 +1041,39 @@ class _SymptomScreenState extends State<SymptomScreen>
                       ),
                     ],
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        _recording ? Icons.stop_rounded : Icons.mic_rounded,
-                        color: K.white,
-                        size: 48,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _recording ? 'Stop' : 'Tap to speak',
-                        style: const TextStyle(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          _recording ? Icons.stop_rounded : Icons.mic_rounded,
                           color: K.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
+                          size: 44,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 6),
+                        Text(
+                          _recording
+                              ? tr(
+                                  widget.language,
+                                  'symptom_record_button_stop',
+                                )
+                              : tr(
+                                  widget.language,
+                                  'symptom_record_button_tap_to_speak',
+                                ),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: K.white,
+                            fontSize: 13,
+                            height: 1.15,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1045,6 +1110,14 @@ class _SymptomScreenState extends State<SymptomScreen>
                 ],
               ),
             ),
+            if (_analysisError != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _analysisError!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: K.red, fontSize: 13),
+              ),
+            ],
             if (!kIsWeb && _audioFilePath != null) ...[
               const SizedBox(height: 12),
               Text(
@@ -1054,20 +1127,20 @@ class _SymptomScreenState extends State<SymptomScreen>
             ],
             const SizedBox(height: 32),
             if (_hasRecording || _recording)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 16,
+                runSpacing: 12,
                 children: [
-                  _ctrlBtn(Icons.stop_rounded, 'Stop', () async {
+                  _ctrlBtn(Icons.stop_rounded, tr(widget.language, 'symptom_record_button_stop'), () async {
                     await _stopRecording();
                   }),
-                  const SizedBox(width: 16),
                   _ctrlBtn(
                     Icons.play_arrow_rounded,
-                    'Playback',
+                    tr(widget.language, 'symptom_playback'),
                     _playRecording,
                   ),
-                  const SizedBox(width: 16),
-                  _ctrlBtn(Icons.delete_rounded, 'Clear', _clearRecording),
+                  _ctrlBtn(Icons.delete_rounded, tr(widget.language, 'symptom_clear'), _clearRecording),
                 ],
               ),
             const SizedBox(height: 32),
@@ -1089,18 +1162,19 @@ class _SymptomScreenState extends State<SymptomScreen>
                 ),
                 child: _analyzing
                     ? const CircularProgressIndicator(color: K.white)
-                    : const Row(
+                    : Row(
                         mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Analyze Symptoms',
-                            style: TextStyle(
+                            tr(widget.language, 'symptom_analyze'),
+                            style: const TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          SizedBox(width: 8),
-                          Icon(Icons.arrow_forward_rounded),
+                          const SizedBox(width: 8),
+                          const Icon(Icons.arrow_forward_rounded),
                         ],
                       ),
               ),

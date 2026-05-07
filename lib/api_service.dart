@@ -101,6 +101,10 @@ class ApiService {
     required String language,
     required String token,
   }) async {
+    if (useMockApi || token.startsWith('demo-access-token-')) {
+      return _demoTriageResult(language);
+    }
+
     try {
       var request = http.MultipartRequest(
         'POST',
@@ -177,4 +181,18 @@ class ApiService {
   }
 
   // TODO: findAvailableDoctors — disponible après build du module matching
+  Map<String, dynamic> _demoTriageResult(String language) {
+    return {
+      'id': 'demo-triage',
+      'urgency_level': 2,
+      'summary':
+          'Vos symptomes ont ete recus. Le service IA reel est indisponible pour le moment.',
+      'advice':
+          'Surveillez vos symptomes, hydratez-vous et consultez un professionnel de sante si la situation empire.',
+      'transcript': 'Enregistrement vocal pret pour analyse.',
+      'language': language,
+      'created_at': DateTime.now().toIso8601String(),
+      'is_demo': true,
+    };
+  }
 }
