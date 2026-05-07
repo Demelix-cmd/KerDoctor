@@ -896,7 +896,13 @@ class _SymptomScreenState extends State<SymptomScreen>
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => TriageScreen(triageResult: result)),
+        MaterialPageRoute(
+          builder: (_) => TriageScreen(
+            triageResult: result,
+            token: widget.token,
+            language: widget.language,
+          ),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
@@ -1209,7 +1215,14 @@ class _SymptomScreenState extends State<SymptomScreen>
 
 class TriageScreen extends StatelessWidget {
   final Map<String, dynamic>? triageResult;
-  const TriageScreen({super.key, this.triageResult});
+  final String token;
+  final String language;
+  const TriageScreen({
+    super.key,
+    this.triageResult,
+    required this.token,
+    required this.language,
+  });
   @override
   Widget build(BuildContext context) {
     if (triageResult == null) {
@@ -1457,7 +1470,13 @@ class TriageScreen extends StatelessWidget {
               child: ElevatedButton(
                 onPressed: () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const CheckoutScreen()),
+                  MaterialPageRoute(
+                    builder: (_) => CheckoutScreen(
+                      token: token,
+                      language: language,
+                      urgencyLevel: urgency,
+                    ),
+                  ),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: K.orange,
@@ -1528,7 +1547,15 @@ class TriageScreen extends StatelessWidget {
 }
 
 class CheckoutScreen extends StatefulWidget {
-  const CheckoutScreen({super.key});
+  final String token;
+  final String language;
+  final int urgencyLevel;
+  const CheckoutScreen({
+    super.key,
+    required this.token,
+    required this.language,
+    required this.urgencyLevel,
+  });
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
 }
@@ -1634,7 +1661,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ? () => Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const FindDoctorScreen(),
+                          builder: (_) => FindDoctorScreen(
+                            token: widget.token,
+                            language: widget.language,
+                            urgencyLevel: widget.urgencyLevel,
+                          ),
                         ),
                       )
                     : null,
@@ -1729,8 +1760,34 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 }
 
-class FindDoctorScreen extends StatelessWidget {
-  const FindDoctorScreen({super.key});
+class FindDoctorScreen extends StatefulWidget {
+  final String token;
+  final String language;
+  final int urgencyLevel;
+  const FindDoctorScreen({
+    super.key,
+    required this.token,
+    required this.language,
+    required this.urgencyLevel,
+  });
+
+  @override
+  State<FindDoctorScreen> createState() => _FindDoctorScreenState();
+}
+
+class _FindDoctorScreenState extends State<FindDoctorScreen> {
+  late final Future<List<Map<String, dynamic>>> _matchedDoctors;
+
+  @override
+  void initState() {
+    super.initState();
+    _matchedDoctors = ApiService().findAvailableDoctors(
+      token: widget.token,
+      language: widget.language,
+      urgencyLevel: widget.urgencyLevel,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -1829,52 +1886,76 @@ class FindDoctorScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 28),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Matched Doctors',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: K.navy,
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: K.greenBg,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    '2 Available Now',
-                    style: TextStyle(
-                      color: K.green,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+            FutureBuilder<List<Map<String, dynamic>>>(
+              future: _matchedDoctors,
+              builder: (context, snapshot) {
+                final doctors = snapshot.data ?? [];
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Matched Doctors',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            color: K.navy,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: K.greenBg,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            '${doctors.length} Available Now',
+                            style: const TextStyle(
+                              color: K.green,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            _doc(
-              context,
-              'Dr. Amadou Fall',
-              'General Practitioner',
-              '4.8',
-              'Wolof, French',
-            ),
-            const SizedBox(height: 12),
-            _doc(
-              context,
-              'Dr. Aminata Diop',
-              'Pediatrician',
-              '4.9',
-              'Wolof, French, English',
+                    const SizedBox(height: 14),
+                    if (snapshot.connectionState == ConnectionState.waiting)
+                      const Center(child: CircularProgressIndicator())
+                    else if (snapshot.hasError)
+                      _emptyDoctors(
+                        'Matching indisponible',
+                        snapshot.error.toString().replaceFirst('Exception: ', ''),
+                      )
+                    else if (doctors.isEmpty)
+                      _emptyDoctors(
+                        'Aucun medecin disponible',
+                        'Aucun profil medecin disponible pour cette langue pour le moment.',
+                      )
+                    else
+                      ...doctors.map((doctor) {
+                        final languages = (doctor['languages'] as List<dynamic>? ?? [])
+                            .map((item) => item.toString())
+                            .join(', ');
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _doc(
+                            context,
+                            doctor['full_name']?.toString() ?? 'Medecin',
+                            doctor['specialty']?.toString() ?? 'Generaliste',
+                            doctor['match_reason']?.toString() ?? 'Disponible',
+                            languages.isEmpty ? widget.language : languages,
+                          ),
+                        );
+                      }),
+                  ],
+                );
+              },
             ),
           ],
         ),
@@ -1910,11 +1991,39 @@ class FindDoctorScreen extends StatelessWidget {
     );
   }
 
+  Widget _emptyDoctors(String title, String message) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: K.white,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: K.grayBorder),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            color: K.navy,
+            fontWeight: FontWeight.bold,
+            fontSize: 15,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          message,
+          style: const TextStyle(color: K.gray, fontSize: 13, height: 1.4),
+        ),
+      ],
+    ),
+  );
+
   Widget _doc(
     BuildContext ctx,
     String name,
     String spec,
-    String rating,
+    String reason,
     String langs,
   ) => Container(
     padding: const EdgeInsets.all(16),
@@ -1977,23 +2086,20 @@ class FindDoctorScreen extends StatelessWidget {
                 ],
               ),
             ),
-            Row(
-              children: [
-                const Icon(
-                  Icons.star_rounded,
-                  color: Color(0xFFF59E0B),
-                  size: 16,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              decoration: BoxDecoration(
+                color: K.greenBg,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                reason,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: K.green,
+                  fontSize: 11,
                 ),
-                const SizedBox(width: 4),
-                Text(
-                  rating,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: K.navy,
-                    fontSize: 14,
-                  ),
-                ),
-              ],
+              ),
             ),
           ],
         ),

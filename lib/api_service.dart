@@ -181,6 +181,39 @@ class ApiService {
   }
 
   // TODO: findAvailableDoctors — disponible après build du module matching
+  Future<List<Map<String, dynamic>>> findAvailableDoctors({
+    required String token,
+    required String language,
+    required int urgencyLevel,
+  }) async {
+    if (useMockApi || token.startsWith('demo-access-token-')) {
+      return _demoDoctors(language);
+    }
+
+    try {
+      final uri = Uri.parse('$apiBaseUrl/doctors/match').replace(
+        queryParameters: {
+          'language': language,
+          'urgency_level': urgencyLevel.toString(),
+        },
+      );
+      final response = await http.get(
+        uri,
+        headers: {'Authorization': 'Bearer $token'},
+      );
+
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body);
+        final doctors = body['doctors'] as List<dynamic>? ?? [];
+        return doctors.cast<Map<String, dynamic>>();
+      } else {
+        throw Exception('Matching medecin echoue: ${response.body}');
+      }
+    } catch (e) {
+      throw Exception('Erreur matching medecin: $e');
+    }
+  }
+
   Map<String, dynamic> _demoTriageResult(String language) {
     return {
       'id': 'demo-triage',
@@ -194,5 +227,32 @@ class ApiService {
       'created_at': DateTime.now().toIso8601String(),
       'is_demo': true,
     };
+  }
+
+  List<Map<String, dynamic>> _demoDoctors(String language) {
+    return [
+      {
+        'id': 'demo-doctor-1',
+        'user_id': 'demo-user-doctor-1',
+        'full_name': 'Dr. Amadou Fall',
+        'specialty': 'Medecine generale',
+        'cnom_number': 'DEMO-CNOM-001',
+        'languages': [language, 'fr', 'wo'],
+        'is_available': true,
+        'photo_url': null,
+        'match_reason': 'Mode demo',
+      },
+      {
+        'id': 'demo-doctor-2',
+        'user_id': 'demo-user-doctor-2',
+        'full_name': 'Dr. Aminata Diop',
+        'specialty': 'Pediatrie',
+        'cnom_number': 'DEMO-CNOM-002',
+        'languages': ['fr', 'wo', 'en'],
+        'is_available': true,
+        'photo_url': null,
+        'match_reason': 'Mode demo',
+      },
+    ];
   }
 }
