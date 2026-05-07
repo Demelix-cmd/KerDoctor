@@ -2735,8 +2735,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _nameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
+  final _specialtyCtrl = TextEditingController();
+  final _cnomCtrl = TextEditingController();
+  String _role = 'patient';
+  final Set<String> _doctorLanguages = {'fr'};
   bool _loading = false;
   String? _error;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _phoneCtrl.dispose();
+    _passCtrl.dispose();
+    _specialtyCtrl.dispose();
+    _cnomCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _register() async {
     setState(() {
@@ -2751,6 +2765,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         password: _passCtrl.text.trim(),
         fullName: _nameCtrl.text.trim(),
         language: languageCode,
+        role: _role,
+        specialty: _role == 'doctor' ? _specialtyCtrl.text.trim() : null,
+        cnomNumber: _role == 'doctor' ? _cnomCtrl.text.trim() : null,
+        languages: _role == 'doctor' ? _doctorLanguages.toList() : null,
       );
       if (!ok) {
         throw Exception(
@@ -2817,6 +2835,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
               style: const TextStyle(color: K.gray, fontSize: 14),
             ),
             const SizedBox(height: 32),
+            Row(
+              children: [
+                Expanded(
+                  child: _roleChoice(
+                    'patient',
+                    Icons.person_rounded,
+                    'Patient',
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _roleChoice(
+                    'doctor',
+                    Icons.medical_services_rounded,
+                    'Medecin',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
             TextField(
               controller: _nameCtrl,
               decoration: InputDecoration(
@@ -2864,6 +2902,55 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               ),
             ),
+            if (_role == 'doctor') ...[
+              const SizedBox(height: 16),
+              TextField(
+                controller: _specialtyCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Specialite',
+                  prefixIcon: const Icon(
+                    Icons.local_hospital_rounded,
+                    color: K.orange,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: K.orange, width: 2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _cnomCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Numero CNOM',
+                  prefixIcon: const Icon(
+                    Icons.badge_rounded,
+                    color: K.orange,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: K.orange, width: 2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _languageChip('fr', 'Francais'),
+                  _languageChip('wo', 'Wolof'),
+                  _languageChip('pu', 'Pulaar'),
+                  _languageChip('en', 'Anglais'),
+                ],
+              ),
+            ],
             if (_error != null) ...[
               const SizedBox(height: 12),
               Text(_error!, style: const TextStyle(color: K.red, fontSize: 13)),
@@ -2897,6 +2984,59 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _roleChoice(String value, IconData icon, String label) {
+    final selected = _role == value;
+    return GestureDetector(
+      onTap: () => setState(() => _role = value),
+      child: Container(
+        height: 52,
+        decoration: BoxDecoration(
+          color: selected ? K.orangeLight : K.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: selected ? K.orange : K.grayBorder),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: selected ? K.orange : K.gray, size: 20),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: TextStyle(
+                color: selected ? K.orange : K.gray,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _languageChip(String code, String label) {
+    final selected = _doctorLanguages.contains(code);
+    return FilterChip(
+      selected: selected,
+      label: Text(label),
+      onSelected: (value) {
+        setState(() {
+          if (value) {
+            _doctorLanguages.add(code);
+          } else if (_doctorLanguages.length > 1) {
+            _doctorLanguages.remove(code);
+          }
+        });
+      },
+      selectedColor: K.orangeLight,
+      checkmarkColor: K.orange,
+      labelStyle: TextStyle(
+        color: selected ? K.orange : K.gray,
+        fontWeight: FontWeight.w600,
+      ),
+      side: BorderSide(color: selected ? K.orange : K.grayBorder),
     );
   }
 }

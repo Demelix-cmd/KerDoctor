@@ -68,6 +68,7 @@ async def register_user(data: RegisterRequest, session: AsyncSession) -> TokenRe
             specialty=data.specialty,
             cnom_number=data.cnom_number,
             languages=data.languages or ["fr"],
+            is_available=True,
         )
         session.add(doctor)
 

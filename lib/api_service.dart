@@ -20,21 +20,31 @@ class ApiService {
     required String fullName,
     required String role,
     String language = 'fr',
+    String? specialty,
+    String? cnomNumber,
+    List<String>? languages,
   }) async {
     try {
       // Nettoie le numéro de téléphone : enlève les espaces
       final cleanPhone = phone.replaceAll(' ', '').replaceAll('-', '');
       
+      final payload = {
+        'phone': cleanPhone,
+        'password': password,
+        'full_name': fullName,
+        'role': role,
+        'language': language,
+        if (specialty != null && specialty.trim().isNotEmpty)
+          'specialty': specialty.trim(),
+        if (cnomNumber != null && cnomNumber.trim().isNotEmpty)
+          'cnom_number': cnomNumber.trim(),
+        if (languages != null && languages.isNotEmpty) 'languages': languages,
+      };
+
       final response = await http.post(
         Uri.parse('$apiBaseUrl/auth/register'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'phone': cleanPhone,
-          'password': password,
-          'full_name': fullName,
-          'role': role,
-          'language': language,
-        }),
+        body: jsonEncode(payload),
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {

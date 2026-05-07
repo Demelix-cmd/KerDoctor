@@ -37,6 +37,10 @@ class UserProvider extends ChangeNotifier {
     required String password,
     required String fullName,
     required String language,
+    String role = 'patient',
+    String? specialty,
+    String? cnomNumber,
+    List<String>? languages,
   }) async {
     _isLoading = true;
     _error = null;
@@ -47,8 +51,11 @@ class UserProvider extends ChangeNotifier {
         phone: phone,
         password: password,
         fullName: fullName,
-        role: 'patient',
+        role: role,
         language: language,
+        specialty: specialty,
+        cnomNumber: cnomNumber,
+        languages: languages,
       );
 
       _accessToken = result['access_token'];
