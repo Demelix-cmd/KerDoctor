@@ -1,32 +1,23 @@
-# Le framework principal — te permet de créer tes endpoints API
+# Framework et Serveur
 fastapi==0.111.0
-
-# Le serveur qui fait tourner FastAPI (sans lui l'app ne démarre pas)
 uvicorn[standard]==0.29.0
 
-# L'outil Python pour parler à PostgreSQL (le traducteur Python ↔ SQL)
+# Base de données
 sqlalchemy[asyncio]==2.0.30
-
-# Le câble de connexion asynchrone entre Python et PostgreSQL
 asyncpg==0.29.0
-
-# Gère les migrations de ta base de données
 alembic==1.13.1
-
-# Valide les données
 pydantic==2.7.1
 pydantic-settings==2.2.1
 
-# Authentification
+# Authentification - FIX CRITIQUE RAILWAY
+# On utilise bcrypt 3.2.0 car la 4.x crash sur Linux/Railway avec passlib
 python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
-bcrypt==4.1.2
+bcrypt==3.2.0
 
-# Fichiers / Audio
+# Fichiers et Intégrations
 python-multipart==0.0.9
 faster-whisper==1.0.3
 requests==2.32.3
 httpx==0.27.0
-
-# Cache et Sessions
 redis==5.0.4

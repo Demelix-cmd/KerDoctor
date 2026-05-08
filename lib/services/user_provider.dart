@@ -147,6 +147,14 @@ class UserProvider extends ChangeNotifier {
 
   // Déconnexion
   Future<void> logout() async {
+    if (_refreshToken != null) {
+      try {
+        await ApiService().logout(refreshToken: _refreshToken!);
+      } catch (_) {
+        // Si le serveur ne répond pas, on déconnecte quand même localement
+      }
+    }
+
     _accessToken = null;
     _refreshToken = null;
     _userId = null;

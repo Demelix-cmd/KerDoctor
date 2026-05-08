@@ -47,6 +47,14 @@ const Map<String, Map<String, String>> translations = {
     'register_button': "S'inscrire",
     'register_error': 'Erreur lors de l\'inscription — vérifiez vos données',
     'login_error': 'Téléphone ou mot de passe incorrect',
+    'profile_title': 'Mon profil',
+    'profile_subtitle': 'Détails de votre compte',
+    'profile_phone': 'Téléphone',
+    'profile_role': 'Rôle',
+    'profile_language': 'Langue',
+    'logout_button': 'Se déconnecter',
+    'profile_loading': 'Chargement du profil...',
+    'profile_error': 'Impossible de charger le profil',
   },
   'wo': {
     'login_title': 'Toppal',
@@ -63,6 +71,14 @@ const Map<String, Map<String, String>> translations = {
     'register_button': 'Jokko',
     'register_error': 'Doggu ci jokkoo — jàngal sa benn bu am solo',
     'login_error': 'Telefoñ wall kenc amul solo',
+    'profile_title': 'Solo yii maa',
+    'profile_subtitle': 'Moo tax sa akaw',
+    'profile_phone': 'Telefoñ',
+    'profile_role': 'Jëfandikukat',
+    'profile_language': 'Liggéeyuwaay',
+    'logout_button': 'Toppal',
+    'profile_loading': 'Jëfandikoo solo...',
+    'profile_error': 'Jàppaleek solo muy amul',
   },
   'pu': {
     'login_title': 'Saɗa',
@@ -79,6 +95,14 @@ const Map<String, Map<String, String>> translations = {
     'register_button': 'Naat',
     'register_error': 'Heɗɗaade e naatno — jokkude ɗe maɓɓe',
     'login_error': 'Teleefon wall leemse mawɗo',
+    'profile_title': 'Konngu am',
+    'profile_subtitle': 'Heddit e kontu maa',
+    'profile_phone': 'Teleefon',
+    'profile_role': 'Rolle',
+    'profile_language': 'Laamu',
+    'logout_button': 'Naamndu',
+    'profile_loading': 'Konngol naatno...',
+    'profile_error': 'Konngol konngu am faalaa',
   },
 };
 
@@ -377,22 +401,39 @@ class HomeScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Stack(
+                  Row(
                     children: [
-                      const Icon(
-                        Icons.notifications_rounded,
-                        color: K.navy,
-                        size: 28,
+                      Stack(
+                        children: [
+                          const Icon(
+                            Icons.notifications_rounded,
+                            color: K.navy,
+                            size: 28,
+                          ),
+                          Positioned(
+                            right: 0,
+                            top: 0,
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: K.red,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      Positioned(
-                        right: 0,
-                        top: 0,
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: K.red,
-                            shape: BoxShape.circle,
+                      const SizedBox(width: 14),
+                      IconButton(
+                        icon: const Icon(Icons.person_rounded, color: K.navy, size: 28),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ProfileScreen(
+                              token: token,
+                              language: language,
+                            ),
                           ),
                         ),
                       ),
@@ -685,6 +726,224 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class ProfileScreen extends StatefulWidget {
+  final String token;
+  final String language;
+  const ProfileScreen({super.key, required this.token, required this.language});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  Map<String, dynamic>? _profile;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    try {
+      final profile = await ApiService().getUserProfile(widget.token);
+      if (mounted) {
+        setState(() {
+          _profile = profile;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _logout() async {
+    final provider = Provider.of<UserProvider>(context, listen: false);
+    await provider.logout();
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+      (route) => false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final language = widget.language;
+    Widget content;
+
+    if (_loading) {
+      content = Center(child: Text(tr(language, 'profile_loading')));
+    } else if (_error != null) {
+      content = Center(child: Text('${tr(language, 'profile_error')}: $_error'));
+    } else {
+      content = _profile == null
+          ? Center(child: Text(tr(language, 'profile_error')))
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tr(language, 'profile_subtitle'),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: K.gray,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                _profileRow(
+                  tr(language, 'profile_phone'),
+                  _profile?['phone'] ?? '-',
+                ),
+                const SizedBox(height: 14),
+                _profileRow(
+                  tr(language, 'profile_role'),
+                  _profile?['role'] ?? '-',
+                ),
+                const SizedBox(height: 14),
+                _profileRow(
+                  tr(language, 'profile_language'),
+                  _profile?['language'] ?? '-',
+                ),
+                const SizedBox(height: 30),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: _logout,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: K.red,
+                      foregroundColor: K.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: Text(
+                      tr(language, 'logout_button'),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: K.white,
+        elevation: 0,
+        title: Text(
+          tr(language, 'profile_title'),
+          style: const TextStyle(color: K.navy),
+        ),
+        iconTheme: const IconThemeData(color: K.navy),
+      ),
+      backgroundColor: K.grayLight,
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: content is Map<String, dynamic>
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr(language, 'profile_subtitle'),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: K.gray,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  _profileRow(
+                    tr(language, 'profile_phone'),
+                    _profile?['phone'] ?? '-',
+                  ),
+                  const SizedBox(height: 14),
+                  _profileRow(
+                    tr(language, 'profile_role'),
+                    _profile?['role'] ?? '-',
+                  ),
+                  const SizedBox(height: 14),
+                  _profileRow(
+                    tr(language, 'profile_language'),
+                    _profile?['language'] ?? '-',
+                  ),
+                  const SizedBox(height: 30),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: _logout,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: K.red,
+                        foregroundColor: K.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: Text(
+                        tr(language, 'logout_button'),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : Center(child: content),
+      ),
+    );
+  }
+
+  Widget _profileRow(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(color: K.gray, fontSize: 13)),
+        const SizedBox(height: 6),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          decoration: BoxDecoration(
+            color: K.white,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10),
+            ],
+          ),
+          child: Text(
+            value,
+            style: const TextStyle(color: K.navy, fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
     );
   }
 }

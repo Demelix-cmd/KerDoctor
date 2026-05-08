@@ -94,6 +94,23 @@ class ApiService {
     }
   }
 
+  // Déconnexion — révoque le refresh token côté serveur
+  Future<void> logout({required String refreshToken}) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$apiBaseUrl/auth/logout'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'refresh_token': refreshToken}),
+      );
+
+      if (response.statusCode != 204) {
+        throw Exception('Erreur déconnexion: ${response.body}');
+      }
+    } catch (e) {
+      throw Exception('Erreur déconnexion: $e');
+    }
+  }
+
   // Triage vocal — upload fichier audio
   Future<Map<String, dynamic>> submitTriageAudio({
     String? filePath,
