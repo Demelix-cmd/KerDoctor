@@ -20,21 +20,31 @@ class ApiService {
     required String fullName,
     required String role,
     String language = 'fr',
+    String? specialty,
+    String? cnomNumber,
+    List<String>? languages,
   }) async {
     try {
       // Nettoie le numéro de téléphone : enlève les espaces
       final cleanPhone = phone.replaceAll(' ', '').replaceAll('-', '');
       
+      final payload = {
+        'phone': cleanPhone,
+        'password': password,
+        'full_name': fullName,
+        'role': role,
+        'language': language,
+        if (specialty != null && specialty.trim().isNotEmpty)
+          'specialty': specialty.trim(),
+        if (cnomNumber != null && cnomNumber.trim().isNotEmpty)
+          'cnom_number': cnomNumber.trim(),
+        if (languages != null && languages.isNotEmpty) 'languages': languages,
+      };
+
       final response = await http.post(
         Uri.parse('$apiBaseUrl/auth/register'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'phone': cleanPhone,
-          'password': password,
-          'full_name': fullName,
-          'role': role,
-          'language': language,
-        }),
+        body: jsonEncode(payload),
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -118,6 +128,10 @@ class ApiService {
     required String language,
     required String token,
   }) async {
+    if (useMockApi) {
+      return _demoTriageResult(language);
+    }
+
     try {
       var request = http.MultipartRequest(
         'POST',
@@ -194,4 +208,78 @@ class ApiService {
   }
 
   // TODO: findAvailableDoctors — disponible après build du module matching
+  Future<List<Map<String, dynamic>>> findAvailableDoctors({
+    required String token,
+    required String language,
+    required int urgencyLevel,
+  }) async {
+    if (useMockApi) {
+      return _demoDoctors(language);
+    }
+
+    try {
+      final uri = Uri.parse('$apiBaseUrl/doctors/match').replace(
+        queryParameters: {
+          'language': language,
+          'urgency_level': urgencyLevel.toString(),
+        },
+      );
+      final response = await http.get(
+        uri,
+        headers: {'Authorization': 'Bearer $token'},
+      );
+
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body);
+        final doctors = body['doctors'] as List<dynamic>? ?? [];
+        return doctors.cast<Map<String, dynamic>>();
+      } else {
+        throw Exception('Matching medecin echoue: ${response.body}');
+      }
+    } catch (e) {
+      throw Exception('Erreur matching medecin: $e');
+    }
+  }
+
+  Map<String, dynamic> _demoTriageResult(String language) {
+    return {
+      'id': 'demo-triage',
+      'urgency_level': 2,
+      'summary':
+          'Vos symptomes ont ete recus. Le service IA reel est indisponible pour le moment.',
+      'advice':
+          'Surveillez vos symptomes, hydratez-vous et consultez un professionnel de sante si la situation empire.',
+      'transcript': 'Enregistrement vocal pret pour analyse.',
+      'language': language,
+      'created_at': DateTime.now().toIso8601String(),
+      'is_demo': true,
+    };
+  }
+
+  List<Map<String, dynamic>> _demoDoctors(String language) {
+    return [
+      {
+        'id': 'demo-doctor-1',
+        'user_id': 'demo-user-doctor-1',
+        'full_name': 'Dr. Amadou Fall',
+        'specialty': 'Medecine generale',
+        'cnom_number': 'DEMO-CNOM-001',
+        'languages': [language, 'fr', 'wo'],
+        'is_available': true,
+        'photo_url': null,
+        'match_reason': 'Mode demo',
+      },
+      {
+        'id': 'demo-doctor-2',
+        'user_id': 'demo-user-doctor-2',
+        'full_name': 'Dr. Aminata Diop',
+        'specialty': 'Pediatrie',
+        'cnom_number': 'DEMO-CNOM-002',
+        'languages': ['fr', 'wo', 'en'],
+        'is_available': true,
+        'photo_url': null,
+        'match_reason': 'Mode demo',
+      },
+    ];
+  }
 }

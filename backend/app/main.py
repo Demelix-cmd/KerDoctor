@@ -1,7 +1,11 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+<<<<<<< HEAD
 from fastapi.responses import JSONResponse
 from app.routers import auth, triage
+=======
+from app.routers import auth, doctors, triage
+>>>>>>> 2019e05e0adb15fad78cfc28894a090db7bd8f25
 from app.core.config import get_settings
 from app.db.base import engine, Base
 import traceback
@@ -43,8 +47,16 @@ async def startup():
     print("Base de données synchronisée !")
 
 app.include_router(auth.router, prefix="/api/v1")
+app.include_router(doctors.router, prefix="/api/v1")
 app.include_router(triage.router, prefix="/api/v1")
 
 @app.get("/health")
 async def health():
+<<<<<<< HEAD
     return {"status": "ok", "env": settings.app_env}
+=======
+    """
+    Endpoint de vérification — Railway l'utilise pour savoir si l'app tourne.
+    """
+    return {"status": "ok", "env": settings.app_env}
+>>>>>>> 2019e05e0adb15fad78cfc28894a090db7bd8f25

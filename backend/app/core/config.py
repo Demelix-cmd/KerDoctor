@@ -5,6 +5,7 @@ from typing import Optional
 
 
 class Settings(BaseSettings):
+<<<<<<< HEAD
     # Configuration pour Pydantic v2 - Très important pour Railway
     model_config = SettingsConfigDict(
         env_file=".env", 
@@ -17,6 +18,11 @@ class Settings(BaseSettings):
     database_url: Optional[str] = None
     redis_url: Optional[str] = None
     jwt_secret_key: str = "fallback-secret-change-me-in-railway-variables"
+=======
+    database_url: str
+    redis_url: str = ""
+    jwt_secret_key: str
+>>>>>>> 2019e05e0adb15fad78cfc28894a090db7bd8f25
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
     refresh_token_expire_days: int = 7

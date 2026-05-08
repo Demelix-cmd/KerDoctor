@@ -186,8 +186,7 @@ KërDoctor/
 |--------|-------------|-------------------|
 | Backend API | Python + FastAPI | Async natif, validation auto, docs Swagger |
 | Base de données | PostgreSQL 15 | ACID, JSON natif, données médicales structurées |
-| Cache | Redis | Sessions, rate limiting |
-| Speech-to-Text | Faster-Whisper + Vosk | Multilingue FR/Wolof, open-source, mode offline |
+| Speech-to-Text | Groq Whisper API | Pas de modèle local à charger sur Railway |
 | Triage IA | Groq API (Llama 3) | Inférence rapide, coût maîtrisé à l'échelle |
 | Frontend | Flutter (Dart) | iOS + Android — un seul codebase |
 | Paiement | Wave API + Orange Money | Leaders Mobile Money Sénégal |
@@ -201,7 +200,6 @@ KërDoctor/
 ### Prérequis
 - Python 3.12+
 - PostgreSQL 15+
-- Redis
 - Docker (optionnel)
 
 ```bash
@@ -239,7 +237,6 @@ Documentation Swagger disponible sur : `http://localhost:8000/docs`
 
 ```env
 DATABASE_URL=postgresql+asyncpg://postgres:secret@localhost:5432/kerdoctor
-REDIS_URL=redis://localhost:6379/0
 JWT_SECRET_KEY=change-this-to-a-random-secret
 JWT_ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=60
@@ -331,7 +328,6 @@ Réponse :
 - Chiffrement **TLS 1.3** pour toutes les communications
 - Mots de passe hashés avec **bcrypt**
 - Authentification **JWT** (access 1h + refresh 7j) avec rotation automatique
-- Rate limiting : **20 triages/jour/utilisateur**
 - Chiffrement **AES-256** des données médicales au repos
 - Conformité **Loi sénégalaise 2008-12** sur la protection des données personnelles
 - Déclaration en cours auprès de la **Commission de Protection des Données (CDP)** pour le traitement des données de santé vocales

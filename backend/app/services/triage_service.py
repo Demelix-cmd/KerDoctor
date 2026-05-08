@@ -18,22 +18,60 @@ AUDIO_DIR.mkdir(exist_ok=True)
 
 
 async def transcribe_audio(audio_path: str, language: str) -> str:
+    if not settings.groq_api_key:
+        raise HTTPException(status_code=500, detail="GROQ_API_KEY manquant")
+
+    language_hint = {
+        "fr": "fr",
+        "en": "en",
+    }.get(language)
+
+    data = {
+        "model": "whisper-large-v3-turbo",
+        "response_format": "json",
+        "prompt": (
+            "Medical symptom report for KerDoctor. The speaker may use French, "
+            "Wolof, Pulaar/Fula, or English. Keep the transcript faithful."
+        ),
+    }
+    if language_hint:
+        data["language"] = language_hint
+
     try:
-        from faster_whisper import WhisperModel
-        model = WhisperModel("base", device="cpu", compute_type="int8")
-        segments, info = model.transcribe(
-            audio_path,
-            language=None,
-            beam_size=5,
-            vad_filter=True,
-        )
-        transcript = " ".join([segment.text for segment in segments])
+        with open(audio_path, "rb") as audio:
+            files = {
+                "file": (
+                    Path(audio_path).name,
+                    audio,
+                    "audio/wav",
+                )
+            }
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                response = await client.post(
+                    "https://api.groq.com/openai/v1/audio/transcriptions",
+                    headers={"Authorization": f"Bearer {settings.groq_api_key}"},
+                    data=data,
+                    files=files,
+                )
+
+        if response.status_code != 200:
+            raise HTTPException(
+                status_code=502,
+                detail=f"Erreur transcription Groq {response.status_code}: {response.text}",
+            )
+
+        transcript = response.json().get("text", "")
         return transcript.strip()
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur transcription : {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erreur transcription Groq : {str(e)}")
 
 
 async def analyze_with_groq(transcript: str, language: str) -> dict:
+    if not settings.groq_api_key:
+        raise HTTPException(status_code=500, detail="GROQ_API_KEY manquant")
+
     system_prompt = """Tu es un assistant médical de triage pour KërDoctor.
     Réponds UNIQUEMENT en JSON avec ce format :
     {
@@ -93,7 +131,8 @@ async def process_voice_triage(
     current_user: User,
     session: AsyncSession
 ) -> Triage:
-    audio_filename = f"{uuid.uuid4()}.wav"
+    suffix = Path(audio_file.filename or "").suffix or ".wav"
+    audio_filename = f"{uuid.uuid4()}{suffix}"
     audio_path = AUDIO_DIR / audio_filename
 
     try:
