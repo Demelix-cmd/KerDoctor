@@ -111,7 +111,7 @@ class ApiService {
     required String language,
     required String token,
   }) async {
-    if (useMockApi || token.startsWith('demo-access-token-')) {
+    if (useMockApi) {
       return _demoTriageResult(language);
     }
 
@@ -196,7 +196,7 @@ class ApiService {
     required String language,
     required int urgencyLevel,
   }) async {
-    if (useMockApi || token.startsWith('demo-access-token-')) {
+    if (useMockApi) {
       return _demoDoctors(language);
     }
 

@@ -887,19 +887,46 @@ class _SymptomScreenState extends State<SymptomScreen>
         audioBytes = await loadBlobUrlBytes(_audioFilePath!);
       }
 
-      final result = await ApiService().submitTriageAudio(
-        filePath: kIsWeb ? null : _audioFilePath,
-        audioBytes: audioBytes,
-        language: widget.language,
-        token: widget.token,
-      );
+      final provider = Provider.of<UserProvider>(context, listen: false);
+      String currentToken = widget.token;
+      Map<String, dynamic> result;
+
+      try {
+        result = await ApiService().submitTriageAudio(
+          filePath: kIsWeb ? null : _audioFilePath,
+          audioBytes: audioBytes,
+          language: widget.language,
+          token: currentToken,
+        );
+      } catch (e) {
+        final errorMessage = e.toString();
+        if (errorMessage.contains('Token invalide') ||
+            errorMessage.contains('Token expir') ||
+            errorMessage.contains('401')) {
+          final refreshed = await provider.refreshAccessToken();
+          if (refreshed && provider.accessToken != null) {
+            currentToken = provider.accessToken!;
+            result = await ApiService().submitTriageAudio(
+              filePath: kIsWeb ? null : _audioFilePath,
+              audioBytes: audioBytes,
+              language: widget.language,
+              token: currentToken,
+            );
+          } else {
+            throw Exception('Session expirée, reconnectez-vous.');
+          }
+        } else {
+          rethrow;
+        }
+      }
+
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
           builder: (_) => TriageScreen(
             triageResult: result,
-            token: widget.token,
+            token: currentToken,
             language: widget.language,
           ),
         ),

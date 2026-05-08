@@ -75,10 +75,6 @@ class UserProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      if (_canUseDemoSession(e)) {
-        await _activateDemoSession(fullName: fullName);
-        return true;
-      }
       _error = e.toString();
       notifyListeners();
       return false;
@@ -120,10 +116,6 @@ class UserProvider extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      if (_canUseDemoSession(e)) {
-        await _activateDemoSession(fullName: 'Patient Demo');
-        return true;
-      }
       _error = e.toString();
       notifyListeners();
       return false;
@@ -164,33 +156,4 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool _canUseDemoSession(Object error) {
-    final message = error.toString().toLowerCase();
-    return message.contains('failed to fetch') ||
-        message.contains('clientexception') ||
-        message.contains('socketexception') ||
-        message.contains('xmlhttprequest') ||
-        message.contains('502') ||
-        message.contains('application failed to respond');
-  }
-
-  Future<void> _activateDemoSession({required String fullName}) async {
-    final suffix = DateTime.now().millisecondsSinceEpoch.toString();
-    _accessToken = 'demo-access-token-$suffix';
-    _refreshToken = 'demo-refresh-token-$suffix';
-    _userId = 'demo-user-$suffix';
-    _userName = fullName.trim().isEmpty ? 'Patient Demo' : fullName.trim();
-    _userRole = 'patient';
-    _error = null;
-
-    await StorageService.saveTokens(
-      accessToken: _accessToken!,
-      refreshToken: _refreshToken!,
-      userId: _userId!,
-      userName: _userName!,
-      userRole: _userRole!,
-    );
-
-    notifyListeners();
-  }
 }
