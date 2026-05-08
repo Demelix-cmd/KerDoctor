@@ -47,54 +47,6 @@ const Map<String, Map<String, String>> translations = {
     'register_button': "S'inscrire",
     'register_error': 'Erreur lors de l\'inscription — vérifiez vos données',
     'login_error': 'Téléphone ou mot de passe incorrect',
-<<<<<<< HEAD
-    'profile_title': 'Mon profil',
-    'profile_subtitle': 'Détails de votre compte',
-    'profile_phone': 'Téléphone',
-    'profile_role': 'Rôle',
-    'profile_language': 'Langue',
-    'logout_button': 'Se déconnecter',
-    'profile_loading': 'Chargement du profil...',
-    'profile_error': 'Impossible de charger le profil',
-=======
-    'home_welcome_back': 'Bon retour,',
-    'home_start_consultation': 'Commencez votre consultation',
-    'home_fee_description': 'Obtenez des conseils médicaux professionnels instantanément. Frais forfaitaire de ',
-    'home_no_hidden_costs': '. Aucun coût caché.',
-    'home_consultation_fee_label': 'Frais de consultation',
-    'home_consultation_fee_amount': '3 000 FCFA',
-    'home_consult_button': 'Parlez à un médecin',
-    'home_quick_actions': 'Actions rapides',
-    'quick_prescriptions': 'Ordonnances',
-    'quick_medication_reminders': 'Médicaments\nRappels',
-    'quick_history': 'Historique',
-    'quick_support': 'Support',
-    'quick_none': 'Aucune pour le moment',
-    'quick_after_consultation': 'Après consultation',
-    'quick_no_triage': 'Aucun triage',
-    'quick_available': 'Disponible',
-    'health_tip_title': 'Conseil santé du jour',
-    'health_tip_text': 'Restez hydraté sous la chaleur. Buvez au moins 2 litres d’eau par jour pour maintenir votre niveau d’énergie.',
-    'symptom_check_title': 'Décrivez ce que vous ressentez',
-    'symptom_check_description': 'Appuyez sur le micro et parlez clairement dans votre langue préférée (Wolof, Français ou Anglais).',
-    'symptom_record_ready': 'Prêt à enregistrer',
-    'symptom_record_done': 'Enregistrement terminé',
-    'symptom_recording': 'Parlez maintenant, puis touchez à nouveau pour arrêter.',
-    'symptom_recording_ready': 'Votre message est prêt à l’analyse.',
-    'symptom_recording_prompt': 'Appuyez sur le micro et décrivez vos symptômes en Wolof, Pulaar, Français ou Anglais.',
-    'symptom_analyze': 'Analyser les symptômes',
-    'symptom_no_micro_permission': 'Permission micro manquante',
-    'symptom_playback_not_implemented': 'Lecture non implémentée',
-    'symptom_record_button_stop': 'Arrêter',
-    'symptom_record_button_tap_to_speak': 'Appuyez pour parler',
-    'symptom_playback': 'Lecture',
-    'symptom_clear': 'Effacer',
-    'nav_home': 'Accueil',
-    'nav_consults': 'Consultations',
-    'nav_profile': 'Profil',
-    'welcome_language_select': 'Choisissez votre langue pour démarrer.',
-    'welcome_tap_language': 'Touchez une langue pour continuer',
->>>>>>> 2019e05e0adb15fad78cfc28894a090db7bd8f25
   },
   'wo': {
     'login_title': 'Toppal',
@@ -147,7 +99,9 @@ const Map<String, Map<String, String>> translations = {
 };
 
 String tr(String language, String key) {
-  return translations[language]?[key] ?? translations['fr']![key]!;
+  return translations[language]?[key] ??
+      translations['fr']?[key] ??
+      key;
 }
 
 class KerDoctorApp extends StatelessWidget {
