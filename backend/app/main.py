@@ -4,10 +4,6 @@ from fastapi.responses import JSONResponse
 
 from app.routers import auth, doctors, triage
 from app.core.config import get_settings
-from app.db.base import engine, Base
-
-from app.models.user import User, Doctor, RefreshToken
-from app.models.triage import Triage
 
 import traceback
 
@@ -42,13 +38,10 @@ async def global_exception_handler(request: Request, exc: Exception):
         },
     )
 
-# Création automatique des tables au démarrage
+# Startup
 @app.on_event("startup")
 async def startup():
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-
-    print("Base de données synchronisée !")
+    print("Application démarrée !")
 
 
 # Routes API
@@ -60,9 +53,6 @@ app.include_router(triage.router, prefix="/api/v1")
 # Health Check Railway
 @app.get("/health")
 async def health():
-    """
-    Endpoint utilisé par Railway pour vérifier si l'application fonctionne.
-    """
     return {
         "status": "ok",
         "env": settings.app_env,
