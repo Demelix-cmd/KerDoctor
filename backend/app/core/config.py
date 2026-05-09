@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     database_url: str
 
     # Redis
-    redis_url: str
+    redis_url: str | None = None
 
     # JWT
     jwt_secret_key: str
