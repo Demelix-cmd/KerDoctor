@@ -1,53 +1,40 @@
-import os
-
 from pydantic_settings import BaseSettings
 from functools import lru_cache
 
 
 class Settings(BaseSettings):
-    # ENV
-    app_env: str = "development"
+    # Database
+    database_url: str
 
-    # DATABASE
-    database_url: str | None = None
+    # Redis
+    redis_url: str
 
     # JWT
-    secret_key: str = "super-secret-key"
-    algorithm: str = "HS256"
-    access_token_expire_minutes: int = 60 * 24
+    jwt_secret_key: str
+    jwt_algorithm: str = "HS256"
+
+    access_token_expire_minutes: int = 60
+    refresh_token_expire_days: int = 7
+
+    # API Keys
+    groq_api_key: str | None = None
+
+    # App
+    app_env: str = "development"
+    app_url: str = "http://localhost:8001"
 
     @property
     def sqlalchemy_database_url(self) -> str:
         """
-        Railway fournit DATABASE_URL.
-        On convertit postgres:// -> postgresql+asyncpg://
+        Convertit l'URL asyncpg pour SQLAlchemy async.
         """
-        url = self.database_url or os.getenv("DATABASE_URL")
-
-        if not url:
-            raise ValueError("DATABASE_URL is not set")
-
-        if url.startswith("postgres://"):
-            url = url.replace(
-                "postgres://",
-                "postgresql+asyncpg://",
-                1,
-            )
-
-        elif url.startswith("postgresql://"):
-            url = url.replace(
-                "postgresql://",
-                "postgresql+asyncpg://",
-                1,
-            )
-
-        return url
+        return self.database_url
 
     class Config:
         env_file = ".env"
-        extra = "ignore"
+        case_sensitive = False
 
 
 @lru_cache
-def get_settings() -> Settings:
+def get_settings():
     return Settings()
